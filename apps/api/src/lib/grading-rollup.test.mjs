@@ -8,7 +8,7 @@
 // wiring (batched loader, additive payload fields, no migration) is
 // locked statically against the sources.
 import { readFileSync } from "node:fs";
-import { deriveGradingStatus, summarizeGradingUnits } from "./grading-rollup.ts";
+import { deriveGradingStatus, deriveOldestUngradedAt, summarizeGradingUnits } from "./grading-rollup.ts";
 
 let passed = 0;
 let failed = 0;
@@ -94,6 +94,26 @@ console.log("Case 2: ringkasan unit — predikat dinilai + cicilan");
   const onlyPartial = summarizeGradingUnits([unit(attempt("terkumpul", null), 1), unit(attempt("terkumpul", null), 2)]);
   check("semua pengumpulan masih dicicil → belum_dinilai dengan partial 2",
     onlyPartial.grading_status === "belum_dinilai" && onlyPartial.partial_count === 2 && onlyPartial.graded_count === 0);
+}
+
+// ---------------------------------------------------------------------------
+console.log("Case 2b: penurun antrean tertua (Panel Penugasan Terbuka)");
+{
+  const att = (status, totalScore, submittedAt) => ({ id: 1, status, submittedAt, totalScore, updatedAt: new Date(0) });
+  const t1 = new Date("2026-11-25T09:00:00+07:00");
+  const t2 = new Date("2026-11-27T09:00:00+07:00");
+
+  check("tanpa unit → null", deriveOldestUngradedAt([]) === null);
+  check("semua sudah dinilai → null",
+    deriveOldestUngradedAt([unit(att("dinilai", "80.00", t1)), unit(att("dinilai", "0.00", t2))]) === null);
+  check("terkumpul polos → submitted_at-nya",
+    deriveOldestUngradedAt([unit(att("terkumpul", null, t2))])?.getTime() === t2.getTime());
+  check("yang tertua menang di antara antrean",
+    deriveOldestUngradedAt([unit(att("terkumpul", null, t2)), unit(att("terkumpul", null, t1)), unit(att("dinilai", "90.00", new Date(0)))])?.getTime() === t1.getTime());
+  check("dinilai tanpa total (belum tuntas) ikut antrean",
+    deriveOldestUngradedAt([unit(att("dinilai", null, t1))])?.getTime() === t1.getTime());
+  check("draf + unit tanpa attempt + submitted_at kosong dilewati",
+    deriveOldestUngradedAt([unit(att("draf", null, t1)), unit(undefined), unit(att("terkumpul", null, null))]) === null);
 }
 
 // ---------------------------------------------------------------------------

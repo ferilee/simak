@@ -89,6 +89,14 @@ import {
   type GradingRollupLike,
 } from "../../lib/status-nilai";
 import {
+  attentionViewItems,
+  openPanelRows,
+  readPanelFolded,
+  writePanelFolded,
+  type AttentionViewItem,
+  type OpenPanelRow,
+} from "../../lib/penugasan-terbuka";
+import {
   canonicalTopicOrder,
   groupsForSubject,
   matchesTopicFilter,
@@ -187,6 +195,10 @@ type AssignmentSummary = {
     graded_count: number;
     partial_count: number;
     grading_status: "belum_ada_pengumpulan" | "belum_dinilai" | "sebagian" | "selesai";
+    // Agregat Panel Penugasan Terbuka dari server (aditif): penyebut
+    // progres + submitted_at antrean menilai tertua.
+    target_count?: number;
+    oldest_ungraded_at?: string | null;
   };
   grading_by_class?: {
     class_id: number;
@@ -634,6 +646,13 @@ export default function GuruPage() {
   // Langkah 5 ("Pantau hasil") tampil satu seksi per tab; tab aktif menentukan
   // panel mana yang terlihat agar halaman tidak menjadi satu guliran panjang.
   const [hasilTab, setHasilTab] = useState<HasilTab>("nilai");
+  // Panel Penugasan Terbuka menempel di atas tab Langkah 5; keadaan
+  // lipatnya tersimpan lokal per perangkat (lib/penugasan-terbuka) dan
+  // dibaca sesudah mount agar render pertama selalu terbuka.
+  const [terbukaPanelOpen, setTerbukaPanelOpen] = useState(true);
+  useEffect(() => {
+    if (readPanelFolded()) setTerbukaPanelOpen(false);
+  }, []);
   const [scoreDrafts, setScoreDrafts] = useState<Record<number, string>>({});
   const [noteDrafts, setNoteDrafts] = useState<Record<number, string>>({});
   // Penilaian Rapi: keadaan simpan per butir (autosave cicilan) + potret
@@ -931,6 +950,46 @@ export default function GuruPage() {
     : classFilteredAssignments.filter((assignment) => assignment.status === assignmentStatusFilter);
   const assignmentFiltersActive = assignmentStatusFilter !== "semua" || assignmentClassFilter !== "semua";
   const activeAssignmentFilterLabel = ASSIGNMENT_STATUS_FILTER_OPTIONS.find((option) => option.value === assignmentStatusFilter)?.label ?? "";
+
+  // Panel Penugasan Terbuka (Langkah 5): baris + item perhatian diturunkan
+  // murni dari daftar penugasan yang sama lewat lib/penugasan-terbuka —
+  // panel menampilkan maksimal 5 baris; sisanya lewat "Lihat semua".
+  const panelNow = new Date();
+  const terbukaRowsAll = openPanelRows(assignments, panelNow);
+  const terbukaRows = terbukaRowsAll.slice(0, 5);
+  const terbukaAttention = attentionViewItems(assignments, panelNow);
+
+  function toggleTerbukaPanel() {
+    const next = !terbukaPanelOpen;
+    setTerbukaPanelOpen(next);
+    writePanelFolded(!next);
+  }
+
+  // Tombol Pantau: tetap di Langkah 5, pindah ke tab yang relevan untuk
+  // penugasan itu (Nilai bila masih ada antrean, selain itu Rekap). Tab
+  // Nilai/Rekap tidak punya saringan per penugasan, jadi lompatannya
+  // hanya berpindah tab — tidak mengarang saringan baru.
+  function pantauPenugasanTerbuka(row: OpenPanelRow) {
+    setGuruView("langkah");
+    setGuruStep(4);
+    setHasilTab(row.pantauTab);
+  }
+
+  function bukaPerhatianTerbuka(item: AttentionViewItem) {
+    setGuruView("langkah");
+    if (item.target === "nilai") {
+      setGuruStep(4);
+      setHasilTab("nilai");
+    } else {
+      setGuruStep(3);
+    }
+  }
+
+  function lihatSemuaPenugasanTerbuka() {
+    setAssignmentStatusFilter("terbit");
+    setGuruView("langkah");
+    setGuruStep(3);
+  }
 
   // Seksi arsip terbuka otomatis bila pencarian menyisakan LKPD arsip,
   // kecuali guru menutupnya manual pada teks pencarian yang sama
@@ -4645,6 +4704,66 @@ export default function GuruPage() {
           <p style={styles.empty}>{assignmentClassFilter !== "semua" ? "Tidak ada penugasan yang cocok dengan saringan kelas dan status saat ini." : `Tidak ada penugasan berstatus ${activeAssignmentFilterLabel}.`}</p>
         ) : <div className="module-list">{visibleAssignments.map((assignment) => <article key={assignment.id} className="resource-row resource-row-assignment"><div className="module-row-main"><strong>{assignment.title}</strong><span>{assignment.target_type === "siswa" ? `${assignment.students.length} siswa tertentu` : assignment.classes.map((kelas) => kelas.name).join(", ") || "Tanpa kelas"}</span><span>{assignment.status} · batas {formatDate(assignment.due_at)}{assignment.work_mode === "kelompok" ? <> · <span className="group-mode-badge">👥 Kelompok · {assignment.group_size ?? 4} orang</span></> : null}{assignment.target_type === "siswa" ? <> · <span className="group-mode-badge">Siswa tertentu</span></> : null}</span>{gradingBadgeVisible(assignment) ? renderGradingRollup(assignment, gradingForClassFilter(assignment, assignmentClassFilter)) : null}</div><div className="resource-row-actions">{assignment.work_mode === "kelompok" ? <button type="button" onClick={() => toggleGroupsPanel(assignment)} className={`row-action-button action-slot-kelompok is-outline${selectedGroupAssignmentId === assignment.id ? " is-active" : ""}`} aria-pressed={selectedGroupAssignmentId === assignment.id}><span className="action-icon" aria-hidden="true">👥</span>Kelompok</button> : null}{assignment.status !== "ditutup" ? <button type="button" onClick={() => startEditAssignment(assignment)} className="row-action-button action-slot-edit is-outline"><svg className="row-action-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" /></svg>Edit</button> : null}<button type="button" onClick={() => void changeAssignmentStatus(assignment)} className={assignment.status === "terbit" ? "row-action-button action-slot-status is-outline" : "row-action-button action-slot-status is-primary"}>{assignment.status === "terbit" ? <><svg className="row-action-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>Tutup</> : <><span className="action-icon" aria-hidden="true">🚀</span>Terbitkan</>}</button>{assignment.status === "terbit" ? <a href={`https://wa.me/?text=${encodeURIComponent(buildWhatsAppShareMessage(assignment, typeof window !== "undefined" ? window.location.origin : ""))}`} target="_blank" rel="noreferrer" className="row-action-button action-slot-bagikan is-whatsapp"><svg className="row-action-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.6L3 21l1.9-5.6A8.5 8.5 0 1 1 21 11.5Z" /></svg>Bagikan WA</a> : null}</div></article>)}</div>}
       </section>
+
+      {langkahTampil && guruStep === 4 ? (
+        <section className="wizard-step-panel compact-resource-section penugasan-terbuka-panel" data-active={langkahTampil && guruStep === 4} style={styles.panel} aria-label="Penugasan terbuka">
+          <div className="module-section-heading">
+            <div>
+              <h2 style={styles.sectionTitle}>Penugasan terbuka</h2>
+              <p className="module-section-summary">{terbukaRowsAll.length} penugasan terbit yang sudah dibuka</p>
+            </div>
+            <button type="button" className="penugasan-terbuka-lipat" aria-expanded={terbukaPanelOpen} onClick={toggleTerbukaPanel}>
+              {terbukaPanelOpen ? "▾ Lipat" : "▸ Buka"}
+            </button>
+          </div>
+          {terbukaPanelOpen ? (
+            <>
+              <div className="penugasan-terbuka-perhatian">
+                <h3 className="penugasan-terbuka-perhatian-title">Perlu perhatian</h3>
+                {terbukaAttention.length === 0 ? (
+                  <p className="penugasan-terbuka-tenang">Tidak ada yang perlu perhatian saat ini. ✓</p>
+                ) : (
+                  <ul className="penugasan-terbuka-perhatian-list">
+                    {terbukaAttention.map((item) => (
+                      <li key={item.key} className="penugasan-terbuka-perhatian-item">
+                        <span>{item.text}</span>
+                        <button type="button" className="penugasan-terbuka-aksi" onClick={() => bukaPerhatianTerbuka(item)}>{item.actionLabel}</button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              {terbukaRows.length === 0 ? (
+                <p style={styles.empty}>Tidak ada penugasan yang sedang terbuka.</p>
+              ) : (
+                <div className="penugasan-terbuka-list">
+                  {terbukaRows.map((row) => (
+                    <article key={row.assignment.id} className="penugasan-terbuka-row">
+                      <div className="penugasan-terbuka-row-main">
+                        <div className="penugasan-terbuka-row-title">
+                          <strong>{row.assignment.title}</strong>
+                          <span className={`penugasan-terbuka-chip penugasan-terbuka-chip--${row.chip.tone}`}>{row.chip.label}</span>
+                        </div>
+                        <span className="penugasan-terbuka-target">{row.targetLabel}{row.groupLabel ? <> · <span className="group-mode-badge">{row.groupLabel}</span></> : null}</span>
+                        <span className="penugasan-terbuka-progress">{row.progressLabel}</span>
+                        <span className="penugasan-terbuka-bar" role="progressbar" aria-valuenow={row.progressPercent} aria-valuemin={0} aria-valuemax={100} aria-label={`Kemajuan pengumpulan ${row.assignment.title}`}>
+                          <span className="penugasan-terbuka-bar-fill" style={{ width: `${row.progressPercent}%` }} />
+                        </span>
+                      </div>
+                      <button type="button" className="penugasan-terbuka-pantau" onClick={() => pantauPenugasanTerbuka(row)}>Pantau</button>
+                    </article>
+                  ))}
+                </div>
+              )}
+              {terbukaRowsAll.length > 5 ? (
+                <button type="button" className="penugasan-terbuka-lihat-semua" onClick={lihatSemuaPenugasanTerbuka}>
+                  Lihat semua ({terbukaRowsAll.length} penugasan terbuka)
+                </button>
+              ) : null}
+            </>
+          ) : null}
+        </section>
+      ) : null}
 
       {langkahTampil && guruStep === 4 ? (
         <nav className="hasil-tabs" aria-label="Bagian pantau hasil">

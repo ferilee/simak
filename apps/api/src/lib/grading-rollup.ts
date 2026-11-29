@@ -41,6 +41,16 @@ export type GradingRollupByClass = GradingRollup & { class_id: number };
 
 export type AssignmentGradingView = GradingRollup & {
   by_class: GradingRollupByClass[];
+  // Agregat level penugasan untuk Panel Penugasan Terbuka (bukan bagian
+  // rollup per kelas): penyebut progres dan penanda antrean menilai tertua.
+  // target_count = jumlah unit sasaran penugasan (kelompok pada mode
+  // kelompok; murid sasaran pada mode individu) — yaitu panjang daftar
+  // unit gabungan yang memang dibangun pemuat untuk rollup.
+  target_count: number;
+  // submitted_at tertua di antara unit yang sudah mengumpulkan tetapi
+  // belum tuntas dinilai (termasuk cicilan dan keadaan "dinilai tanpa
+  // total"); null bila tidak ada antrean.
+  oldest_ungraded_at: Date | null;
 };
 
 export const EMPTY_GRADING_ROLLUP: GradingRollup = {
@@ -89,6 +99,27 @@ export function summarizeGradingUnits(units: readonly GradingUnit[]): GradingRol
     partial_count: partial,
     grading_status: deriveGradingStatus(submitted, graded),
   };
+}
+
+/**
+ * submitted_at tertua di antara unit yang terhitung mengumpulkan tetapi
+ * belum tuntas dinilai — predikat "dinilai" yang sama dengan rollup
+ * (isGradedAttempt), jadi attempt "dinilai" tanpa total dan attempt
+ * terkumpul yang sedang dicicil sama-sama dihitung antrean. Attempt
+ * tanpa submitted_at tidak bisa menua, jadi dilewati. Murni.
+ */
+export function deriveOldestUngradedAt(units: readonly GradingUnit[]): Date | null {
+  let oldest: Date | null = null;
+  for (const unit of units) {
+    const attempt = unit.attempt;
+    if (!attempt) continue;
+    if (attempt.status !== "terkumpul" && attempt.status !== "dinilai") continue;
+    if (isGradedAttempt(attempt)) continue;
+    const submittedAt = attempt.submittedAt;
+    if (!submittedAt) continue;
+    if (oldest === null || submittedAt.getTime() < oldest.getTime()) oldest = submittedAt;
+  }
+  return oldest;
 }
 
 export type GradingRollupAssignmentLike = {
@@ -298,7 +329,12 @@ export async function loadAssignmentGradingRollups(
       .filter((classId) => classId > 0)
       .sort((a, b) => a - b)
       .map((classId) => ({ class_id: classId, ...summarizeGradingUnits(buckets.get(classId) ?? []) }));
-    result.set(row.id, { ...rollup, by_class: byClass });
+    result.set(row.id, {
+      ...rollup,
+      by_class: byClass,
+      target_count: combined.length,
+      oldest_ungraded_at: deriveOldestUngradedAt(combined),
+    });
   }
   return result;
 }

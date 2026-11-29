@@ -62,8 +62,11 @@ function serializeAssignment(
           graded_count: gradingView.graded_count,
           partial_count: gradingView.partial_count,
           grading_status: gradingView.grading_status,
+          // Agregat Panel Penugasan Terbuka (level penugasan saja).
+          target_count: gradingView.target_count,
+          oldest_ungraded_at: gradingView.oldest_ungraded_at,
         }
-      : { ...EMPTY_GRADING_ROLLUP },
+      : { ...EMPTY_GRADING_ROLLUP, target_count: 0, oldest_ungraded_at: null },
     grading_by_class: gradingView?.by_class ?? [],
     created_at: assignment.createdAt,
     updated_at: assignment.updatedAt,

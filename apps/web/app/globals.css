@@ -1642,6 +1642,184 @@ a {
   cursor: pointer;
 }
 
+/* Panel Penugasan Terbuka (Langkah 5 Pantau Hasil): seksi ringkas di
+   atas tab hasil — "Perlu perhatian" lalu maksimal 5 baris penugasan
+   yang sedang terbuka dengan chip waktu, kemajuan pengumpulan, dan
+   tombol Pantau. Bahasa visual mengikuti kartu yang ada (variabel
+   --color-*); nada chip meniru lencana integritas/rollup penilaian. */
+.penugasan-terbuka-panel .module-section-heading {
+  margin-bottom: 12px;
+}
+
+.penugasan-terbuka-lipat {
+  flex: 0 0 auto;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+.penugasan-terbuka-perhatian {
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+  padding: 12px 14px;
+  margin-bottom: 14px;
+}
+
+.penugasan-terbuka-perhatian-title {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.penugasan-terbuka-tenang {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-success);
+  font-weight: 700;
+}
+
+.penugasan-terbuka-perhatian-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.penugasan-terbuka-perhatian-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--color-ink);
+}
+
+.penugasan-terbuka-aksi {
+  flex: 0 0 auto;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+
+.penugasan-terbuka-list {
+  display: grid;
+  gap: 10px;
+}
+
+.penugasan-terbuka-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  padding: 14px 16px;
+}
+
+.penugasan-terbuka-row-main {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.penugasan-terbuka-row-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 15px;
+}
+
+.penugasan-terbuka-chip {
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.penugasan-terbuka-chip--danger {
+  background: var(--color-danger-surface);
+  color: var(--color-danger);
+}
+
+.penugasan-terbuka-chip--warning {
+  background: #fffaeb;
+  color: #b54708;
+}
+
+.penugasan-terbuka-chip--neutral {
+  background: var(--color-surface-subtle);
+  color: var(--color-muted);
+}
+
+.penugasan-terbuka-target {
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.penugasan-terbuka-progress {
+  font-size: 13px;
+  color: var(--color-ink);
+}
+
+.penugasan-terbuka-bar {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-border-soft);
+  overflow: hidden;
+}
+
+.penugasan-terbuka-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--color-brand-700);
+}
+
+.penugasan-terbuka-pantau {
+  flex: 0 0 auto;
+  border: 1px solid var(--color-brand-700);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-brand-700);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 8px 16px;
+  cursor: pointer;
+}
+
+.penugasan-terbuka-lihat-semua {
+  margin-top: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 7px 14px;
+  cursor: pointer;
+}
+
 .guru-heading-indicators {
   display: flex;
   flex-wrap: wrap;

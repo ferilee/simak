@@ -105,6 +105,7 @@ import {
   TOPIC_FILTER_SEMUA,
   type TopicGroupListEntry,
 } from "../../lib/kelompok-materi";
+import { distinctTopicGroups, tpReportPath } from "../../lib/rekap-tp";
 
 type ModuleSummary = {
   id: number;
@@ -634,6 +635,10 @@ export default function GuruPage() {
   const [sessionReportLoading, setSessionReportLoading] = useState(false);
   const [rangeFrom, setRangeFrom] = useState(() => toDateInputLocal(new Date()));
   const [rangeTo, setRangeTo] = useState(() => toDateInputLocal(new Date()));
+  // Pemilih kelas + kelompok materi untuk unduhan rekap TP
+  // (matriks murid × ATP, endpoint /reports/tp).
+  const [tpClassId, setTpClassId] = useState(0);
+  const [tpGroup, setTpGroup] = useState("");
   const [rangeReport, setRangeReport] = useState<RangeReport | null>(null);
   const [rangeReportLoading, setRangeReportLoading] = useState(false);
   const [ruasImportAssignmentId, setRuasImportAssignmentId] = useState<number | null>(null);
@@ -740,6 +745,10 @@ export default function GuruPage() {
   // Langkah 3.
   const activeClasses = classes.filter((kelas) => !kelas.is_archived);
   const archivedClasses = classes.filter((kelas) => kelas.is_archived);
+  // Opsi TP untuk unduhan rekap TP: kelompok materi yang benar-benar
+  // terisi pada modul guru (lib/rekap-tp), bukan daftar kurikulum.
+  const tpGroupOptions = distinctTopicGroups(modules);
+  const tpReady = tpClassId > 0 && tpGroup !== "";
 
   // Tanda selesai langkah hanya dari syarat nyata, bukan posisi wizard:
   // Materi = ada modul, LKPD = ada lembar kerja, Kelas = ada kelas,
@@ -1549,6 +1558,26 @@ export default function GuruPage() {
       URL.revokeObjectURL(url);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Rekap rentang belum dapat diunduh.");
+    }
+  }
+
+  async function downloadTpReport(format: "csv" | "pdf") {
+    if (!tpReady) return;
+    try {
+      const response = await fetch(`${apiBase}${tpReportPath(tpClassId, tpGroup, format)}`, { credentials: "include" });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({})) as { message?: string };
+        throw new Error(body.message ?? "Rekap TP belum dapat diunduh.");
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `simak-rekap-tp-${tpClassId}.${format}`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Rekap TP belum dapat diunduh.");
     }
   }
 
@@ -4916,6 +4945,34 @@ export default function GuruPage() {
             )}
           </>
         ) : null}
+      </section>
+
+      <section className="wizard-step-panel compact-resource-section" data-active={langkahTampil && guruStep === 4 && hasilTab === "rentang"} style={styles.panel}>
+        <div className="module-section-heading">
+          <div>
+            <h2 style={styles.sectionTitle}>Rekap per TP</h2>
+            <p className="module-section-summary">Satu laporan untuk seluruh ATP dalam satu kelompok materi (TP) pada satu kelas: baris per murid, kolom per ATP, beserta rerata TP-nya.</p>
+          </div>
+        </div>
+        <div style={styles.dateRange}>
+          <label style={styles.label}>Kelas
+            <select value={tpClassId === 0 ? "" : String(tpClassId)} onChange={(event) => setTpClassId(Number(event.target.value))} style={styles.input} aria-label="Kelas untuk rekap per TP">
+              <option value="">Pilih kelas</option>
+              {activeClasses.map((kelas) => <option key={kelas.id} value={kelas.id}>{kelas.name}</option>)}
+            </select>
+          </label>
+          <label style={styles.label}>TP / Kelompok materi
+            <select value={tpGroup} onChange={(event) => setTpGroup(event.target.value)} style={styles.input} aria-label="Kelompok materi untuk rekap per TP">
+              <option value="">Pilih TP</option>
+              {tpGroupOptions.map((group) => <option key={group} value={group}>{group}</option>)}
+            </select>
+          </label>
+        </div>
+        {tpGroupOptions.length === 0 ? <p style={styles.muted}>Modul Anda belum mempunyai kelompok materi (TP) — isi kelompok materi pada modul lebih dulu, kelompok itulah yang menjadi pilihan TP di sini.</p> : null}
+        <div style={styles.actionRow}>
+          <button type="button" onClick={() => void downloadTpReport("csv")} disabled={!tpReady} className="download-button download-button-csv"><svg className="row-action-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>Unduh Excel (CSV)</button>
+          <button type="button" onClick={() => void downloadTpReport("pdf")} disabled={!tpReady} className="download-button download-button-pdf"><svg className="row-action-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>Unduh PDF</button>
+        </div>
       </section>
 
       <section className="wizard-step-panel compact-resource-section" data-active={langkahTampil && guruStep === 4 && hasilTab === "impor"} style={styles.panel}>

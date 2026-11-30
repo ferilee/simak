@@ -39,18 +39,18 @@ const DOWNLOAD_PATH = "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4";
 
 // Markup: both panels (Laporan Rentang + Rekap Sesi) get the new classes.
 check(
-  "kelas download-button-csv muncul 2x (rentang + sesi)",
-  count(page, 'className="download-button download-button-csv"') === 2,
+  "kelas download-button-csv muncul 3x (rentang + sesi + TP)",
+  count(page, 'className="download-button download-button-csv"') === 3,
 );
 check(
-  "kelas download-button-pdf muncul 2x (rentang + sesi)",
-  count(page, 'className="download-button download-button-pdf"') === 2,
+  "kelas download-button-pdf muncul 3x (rentang + sesi + TP)",
+  count(page, 'className="download-button download-button-pdf"') === 3,
 );
 check(
-  "ikon unduh (svg row-action-icon) mendahului label di keempat tombol",
-  count(page, 'download-button-csv"><svg className="row-action-icon"') === 2 &&
-    count(page, 'download-button-pdf"><svg className="row-action-icon"') === 2 &&
-    count(page, DOWNLOAD_PATH) === 4,
+  "ikon unduh (svg row-action-icon) mendahului label di keenam tombol",
+  count(page, 'download-button-csv"><svg className="row-action-icon"') === 3 &&
+    count(page, 'download-button-pdf"><svg className="row-action-icon"') === 3 &&
+    count(page, DOWNLOAD_PATH) === 6,
 );
 check(
   "tidak ada lagi tombol unduh bergaya secondaryButton",
@@ -67,8 +67,8 @@ check(
     page.includes('onClick={() => void downloadSessionReport(sessionReport.assignment.id, "pdf")}'),
 );
 check(
-  "teks tombol tetap persis (Unduh Excel (CSV) 2x, Unduh PDF 2x)",
-  count(page, ">Unduh Excel (CSV)</button>") === 2 && count(page, ">Unduh PDF</button>") === 2,
+  "teks tombol tetap persis (Unduh Excel (CSV) 3x, Unduh PDF 3x)",
+  count(page, ">Unduh Excel (CSV)</button>") === 3 && count(page, ">Unduh PDF</button>") === 3,
 );
 
 // The shared secondary style stays untouched for its other buttons.

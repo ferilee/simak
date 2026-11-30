@@ -122,9 +122,9 @@ check(
   page.includes('aria-pressed={hasilTab === tab.key}') && page.includes('className={`hasil-tab${hasilTab === tab.key ? " is-active" : ""}`}'),
 );
 check(
-  "setiap seksi Langkah 5 terikat tabnya (integritas/rentang/impor 1x, rekap 3x, nilai 1x)",
+  "setiap seksi Langkah 5 terikat tabnya (integritas/impor 1x, rentang 2x — rentang tanggal + Rekap per TP, rekap 3x, nilai 1x)",
   count(page, 'data-active={langkahTampil && guruStep === 4 && hasilTab === "integritas"}') === 1 &&
-    count(page, 'data-active={langkahTampil && guruStep === 4 && hasilTab === "rentang"}') === 1 &&
+    count(page, 'data-active={langkahTampil && guruStep === 4 && hasilTab === "rentang"}') === 2 &&
     count(page, 'data-active={langkahTampil && guruStep === 4 && hasilTab === "impor"}') === 1 &&
     count(page, 'data-active={langkahTampil && guruStep === 4 && hasilTab === "rekap"}') === 3 &&
     count(page, 'data-active={langkahTampil && guruStep === 4 && hasilTab === "nilai"}') === 1,

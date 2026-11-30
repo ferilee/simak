@@ -1,11 +1,12 @@
 import { Hono } from "hono";
-import { and, eq, gte, inArray, lt } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lt } from "drizzle-orm";
 import { db, schema } from "@simak/db";
 import { requireRole } from "../middleware/auth";
 import { mapGroupAttemptsToStudents, pickEffectiveAttempt, resolveEffectiveMemberScore } from "../lib/groups";
 import { loadAssignmentSubject } from "../lib/assignment-target";
 import { loadTeacherClassMemberships, resolveStudentClass } from "../lib/student-class";
 import { REKAP_HEADER_PDF_COLOR, materialReadingText, measurePdfText, planMaterialReadingState, planRekapColumnWidths, planRekapRowFills, rekapFillPdfColor, type MaterialReadingState, type RekapCellFill } from "../lib/rekap-pdf";
+import { buildTpMatrix, formatTpCsvValue, formatTpScore, sortTpAssignments, tpColumnLabels, tpFileSlug, type TpCellInput, type TpMatrix } from "../lib/rekap-tp";
 import { fetchRuasScores, resolveEffectiveRuasTarget, summarizeRuasPull } from "../lib/ruas-hub";
 import { avatarBadgeFields } from "../lib/avatar";
 
@@ -14,7 +15,7 @@ import { avatarBadgeFields } from "../lib/avatar";
 export const reportRoutes = new Hono();
 reportRoutes.use("*", requireRole("guru"));
 
-const { activityLogs, assignmentClasses, assignmentGroupMembers, assignmentGroups, assignmentStudents, assignments, classes, classMembers, exitTickets, ruasScores, users, worksheetAttemptMemberScores, worksheetAttempts } = schema;
+const { activityLogs, assignmentClasses, assignmentGroupMembers, assignmentGroups, assignmentStudents, assignments, classes, classMembers, exitTickets, modules, ruasScores, users, worksheetAttemptMemberScores, worksheetAttempts } = schema;
 type TargetStudent = { id: number; name: string; username: string; nis: string | null; avatarSlug: string | null; classId: number; className: string };
 type ReportRow = {
   student_id: number; name: string; username: string; avatar_slug: string | null; avatar_emoji: string | null; class_name: string; hadir: boolean; opened_at: Date | null;
@@ -201,6 +202,68 @@ reportRoutes.get("/range", async (c) => {
   return c.json({ ok: true, data });
 });
 
+// Rekap per TP: matriks murid roster kelas × penugasan dalam satu
+// kelompok materi (topic_group modul), untuk guru yang ingin melihat
+// hasil satu TP utuh (mis. Matematika Keuangan = ATP 2.1–2.5) dalam
+// satu laporan. Nilai per sel TIDAK dihitung ulang di sini: tiap
+// penugasan dimuat lewat loadSessionReportData yang sama dengan
+// Rekap Sesi (warisan nilai kelompok + penyesuaian individu sudah
+// selesai di sana), lalu diputar menjadi matriks oleh lib/rekap-tp.
+type TpReportData = {
+  class: { id: number; name: string };
+  topic_group: string;
+  assignments: { id: number; title: string; label: string }[];
+  students: { student_id: number; name: string; scores: (number | null)[]; average: number | null }[];
+  class_averages: (number | null)[];
+  overall_average: number | null;
+};
+type TpReportBundle = { data: TpReportData; matrix: TpMatrix };
+
+reportRoutes.get("/tp", async (c) => {
+  const user = c.get("user")!;
+  const classId = Number(c.req.query("classId"));
+  if (!Number.isInteger(classId) || classId <= 0) return c.json({ ok: false, message: "classId wajib berupa ID positif." }, 400);
+  const topicGroup = (c.req.query("topicGroup") ?? "").trim();
+  if (!topicGroup) return c.json({ ok: false, message: "topicGroup wajib diisi." }, 400);
+  const [kelas] = await db
+    .select({ id: classes.id, name: classes.name })
+    .from(classes)
+    .where(and(eq(classes.id, classId), eq(classes.teacherId, user.userId), eq(classes.isArchived, false)))
+    .limit(1);
+  if (!kelas) return c.json({ ok: false, message: "Kelas tidak ditemukan." }, 404);
+  const tpRows = await db
+    .select({ id: assignments.id, title: assignments.title, opensAt: assignments.opensAt })
+    .from(assignments)
+    .innerJoin(assignmentClasses, eq(assignmentClasses.assignmentId, assignments.id))
+    .innerJoin(modules, eq(modules.id, assignments.moduleId))
+    .where(and(eq(assignments.teacherId, user.userId), inArray(assignments.status, ["terbit", "ditutup"]), eq(assignmentClasses.classId, classId), eq(modules.topicGroup, topicGroup)));
+  const sortedAssignments = sortTpAssignments([...new Map(tpRows.map((row) => [row.id, row])).values()]);
+  const labels = tpColumnLabels(sortedAssignments);
+  const roster = await db
+    .select({ student_id: users.id, name: users.name })
+    .from(classMembers)
+    .innerJoin(users, eq(users.id, classMembers.studentId))
+    .where(eq(classMembers.classId, classId))
+    .orderBy(asc(users.name));
+  const cells = new Map<number, Map<number, TpCellInput>>();
+  for (const assignment of sortedAssignments) {
+    const report = await loadSessionReportData(user.userId, assignment.id);
+    const perStudent = new Map<number, TpCellInput>();
+    if (report) for (const row of report.students) perStudent.set(row.student_id, { score: row.total_score, lkpdStatus: row.submission_status });
+    cells.set(assignment.id, perStudent);
+  }
+  const matrix = buildTpMatrix({ students: roster, assignments: sortedAssignments, cells });
+  const data: TpReportData = {
+    class: { id: kelas.id, name: kelas.name },
+    topic_group: topicGroup,
+    assignments: sortedAssignments.map((assignment, index) => ({ id: assignment.id, title: assignment.title, label: labels[index]! })),
+    students: matrix.students.map((student) => ({ student_id: student.student_id, name: student.name, scores: student.scores, average: student.average })),
+    class_averages: matrix.class_averages,
+    overall_average: matrix.overall_average,
+  };
+  return respondTpReport(c, { data, matrix }, c.req.query("format"));
+});
+
 reportRoutes.post("/ruas-import", async (c) => {
   const user = c.get("user")!;
   let input: { assignmentId?: number; rows?: { identifier?: string; score?: number | string; studentName?: string }[] };
@@ -339,21 +402,27 @@ function createRangePdf(data: { from: string | undefined; to: string | undefined
   const rows = data.assignments.map((report, index) => [String(index + 1), report.assignment.title, pdfDate(report.assignment.opens_at), String(report.summary.total_students), String(report.summary.hadir), String(report.summary.submitted), String(report.summary.exit_ticket), String(report.summary.ruas_scored)]);
   return createTabularPdf(`SIMAK - Rekap Rentang ${data.from} s.d. ${data.to}`, `Penugasan: ${data.summary.assignments} | Murid: ${data.summary.students} | Hadir: ${data.summary.hadir} | Kumpul: ${data.summary.submitted} | Exit: ${data.summary.exit_ticket} | RUAS: ${data.summary.ruas_scored}`, columns, rows);
 }
-type TabularPdfOptions = { cellFills?: (RekapCellFill)[][]; headerColor?: string };
+type TabularPdfOptions = { cellFills?: (RekapCellFill)[][]; headerColor?: string; footerRow?: string[]; footerColor?: string };
 function createTabularPdf(title: string, subtitle: string, columns: { title: string; width: number; chars: number }[], tableRows: string[][], options: TabularPdfOptions = {}) {
+  // Baris kaki (footerRow, tambahan aditif untuk Rekap per TP) ikut
+  // dihitung dalam paginasi sebagai baris terakhir; pemanggil lama
+  // yang tidak mengisinya tidak berubah sama sekali.
+  const allRows = options.footerRow ? [...tableRows, options.footerRow] : tableRows;
+  const footerIndex = options.footerRow ? allRows.length - 1 : -1;
   const pageRows: string[][][] = []; const pageFills: (RekapCellFill)[][][] = []; let currentPage: string[][] = []; let currentFills: (RekapCellFill)[][] = []; let currentHeight = 0;
-  tableRows.forEach((row, rowIndex) => { const height = pdfRowHeight(row, columns); if (currentPage.length > 0 && currentHeight + height > 661) { pageRows.push(currentPage); pageFills.push(currentFills); currentPage = []; currentFills = []; currentHeight = 0; } currentPage.push(row); currentFills.push(options.cellFills?.[rowIndex] ?? []); currentHeight += height; });
+  allRows.forEach((row, rowIndex) => { const height = pdfRowHeight(row, columns); if (currentPage.length > 0 && currentHeight + height > 661) { pageRows.push(currentPage); pageFills.push(currentFills); currentPage = []; currentFills = []; currentHeight = 0; } currentPage.push(row); currentFills.push(options.cellFills?.[rowIndex] ?? []); currentHeight += height; });
   if (currentPage.length > 0 || pageRows.length === 0) { pageRows.push(currentPage); pageFills.push(currentFills); }
   const objects: (string | null)[] = [null, "<< /Type /Catalog /Pages 2 0 R >>", null, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]; const pageRefs: string[] = [];
-  for (const [index, rows] of pageRows.entries()) { const content = createPdfTablePage(title, subtitle, rows, columns, index + 1, pageRows.length, pageFills[index] ?? [], options.headerColor); const pageObject = objects.length; const contentObject = pageObject + 1; pageRefs.push(`${pageObject} 0 R`); objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents ${contentObject} 0 R >>`); objects.push(`<< /Length ${content.length} >>\nstream\n${content}endstream`); }
+  let pageStart = 0;
+  for (const [index, rows] of pageRows.entries()) { const footerLocal = footerIndex >= pageStart && footerIndex < pageStart + rows.length ? footerIndex - pageStart : -1; const content = createPdfTablePage(title, subtitle, rows, columns, index + 1, pageRows.length, pageFills[index] ?? [], options.headerColor, footerLocal, options.footerColor); pageStart += rows.length; const pageObject = objects.length; const contentObject = pageObject + 1; pageRefs.push(`${pageObject} 0 R`); objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents ${contentObject} 0 R >>`); objects.push(`<< /Length ${content.length} >>\nstream\n${content}endstream`); }
   objects[2] = `<< /Type /Pages /Kids [${pageRefs.join(" ")}] /Count ${pageRows.length} >>`; let pdf = "%PDF-1.4\n"; const offsets = [0];
   for (let index = 1; index < objects.length; index += 1) { offsets[index] = pdf.length; pdf += `${index} 0 obj\n${objects[index]}\nendobj\n`; }
   const xrefOffset = pdf.length; pdf += `xref\n0 ${objects.length}\n0000000000 65535 f \n`; for (let index = 1; index < objects.length; index += 1) pdf += `${String(offsets[index]).padStart(10, "0")} 00000 n \n`; return `${pdf}trailer\n<< /Size ${objects.length} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
 }
-function createPdfTablePage(title: string, subtitle: string, rows: string[][], columns: { title: string; width: number; chars: number }[], pageNumber: number, pageCount: number, rowFills: (RekapCellFill)[][] = [], headerColor?: string) {
+function createPdfTablePage(title: string, subtitle: string, rows: string[][], columns: { title: string; width: number; chars: number }[], pageNumber: number, pageCount: number, rowFills: (RekapCellFill)[][] = [], headerColor?: string, footerRowIndex = -1, footerColor?: string) {
   const left = 36; const tableWidth = columns.reduce((total, column) => total + column.width, 0); let content = pdfText(title, left, 805, 15) + pdfText(subtitle, left, 783, 8); if (pageCount > 1) content += pdfText(`Halaman ${pageNumber} dari ${pageCount}`, 470, 805, 8);
   let y = 735; content += pdfRect(left, y - 24, tableWidth, 24, true, headerColor); let x = left; for (const column of columns) { content += pdfText(column.title, x + 4, y - 16, 8); x += column.width; } y -= 24;
-  rows.forEach((row, rowIndex) => { const height = pdfRowHeight(row, columns); content += pdfRect(left, y - height, tableWidth, height); const fills = rowFills[rowIndex] ?? []; x = left; row.forEach((value, index) => { const fill = fills[index]; if (fill) content += pdfCellFill(x, y - height, columns[index]!.width, height, rekapFillPdfColor(fill)); x += columns[index]!.width; }); x = left; row.forEach((value, index) => { const column = columns[index]!; wrapPdfText(value, column.chars).forEach((line, lineIndex) => { content += pdfText(line, x + 4, y - 14 - lineIndex * 10, 7.5); }); x += column.width; }); x = left; for (const column of columns.slice(0, -1)) { x += column.width; content += `${x} ${y - height} m ${x} ${y} l S\n`; } y -= height; });
+  rows.forEach((row, rowIndex) => { const height = pdfRowHeight(row, columns); content += pdfRect(left, y - height, tableWidth, height); if (rowIndex === footerRowIndex && footerColor) content += pdfCellFill(left, y - height, tableWidth, height, footerColor); const fills = rowFills[rowIndex] ?? []; x = left; row.forEach((value, index) => { const fill = fills[index]; if (fill) content += pdfCellFill(x, y - height, columns[index]!.width, height, rekapFillPdfColor(fill)); x += columns[index]!.width; }); x = left; row.forEach((value, index) => { const column = columns[index]!; wrapPdfText(value, column.chars).forEach((line, lineIndex) => { content += pdfText(line, x + 4, y - 14 - lineIndex * 10, 7.5); }); x += column.width; }); x = left; for (const column of columns.slice(0, -1)) { x += column.width; content += `${x} ${y - height} m ${x} ${y} l S\n`; } y -= height; });
   return content;
 }
 function pdfRowHeight(row: string[], columns: { chars: number }[]) { return Math.max(24, Math.max(...row.map((value, index) => wrapPdfText(value, columns[index]!.chars).length)) * 10 + 10); }
@@ -362,3 +431,36 @@ function pdfRect(x: number, y: number, width: number, height: number, fill = fal
 function pdfCellFill(x: number, y: number, width: number, height: number, color: string) { return `${color} rg ${x} ${y} ${width} ${height} re f 0 0 0 rg\n`; }
 function pdfDate(value: Date | null) { return value ? new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" }).format(value) : "-"; }
 function pdfText(value: string, x: number, y: number, size: number) { const safe = value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7E]/g, "?").replaceAll("\\", "\\\\").replaceAll("(", "\\(").replaceAll(")", "\\)"); return `BT /F1 ${size} Tf ${x} ${y} Td (${safe}) Tj ET\n`; }
+
+// --- Rekap per TP: keluaran -------------------------------------------------
+// Sengaja diletakkan di akhir berkas: irisan sumber fungsi lama yang
+// dikunci suite lama (createSessionPdf → createRangePdf →
+// TabularPdfOptions, respondSessionCsv → respondRangePdf) tidak
+// berubah isinya oleh tambahan ini.
+function respondTpReport(c: any, bundle: TpReportBundle, format: string | undefined) {
+  const filename = `simak-rekap-tp-${bundle.data.class.id}-${tpFileSlug(bundle.data.topic_group)}`;
+  if (format === "csv") return respondTpCsv(c, bundle, filename);
+  if (format === "pdf") { const pdf = createTpPdf(bundle); c.header("Content-Type", "application/pdf"); c.header("Content-Disposition", `attachment; filename=\"${filename}.pdf\"`); return c.body(pdf); }
+  return c.json({ ok: true, data: bundle.data });
+}
+function respondTpCsv(c: any, bundle: TpReportBundle, filename: string) {
+  const { data } = bundle;
+  const csvRows = [["Nama", ...data.assignments.map((assignment) => assignment.label), "Rerata"], ...data.students.map((student) => [student.name, ...student.scores.map((score) => formatTpCsvValue(score)), formatTpCsvValue(student.average)])];
+  const csv = `\uFEFF${csvRows.map((row) => row.map(csvEscape).join(",")).join("\r\n")}\r\n`; c.header("Content-Type", "text/csv; charset=utf-8"); c.header("Content-Disposition", `attachment; filename=\"${filename}.csv\"`); return c.body(csv);
+}
+function createTpPdf(bundle: TpReportBundle) {
+  const { data, matrix } = bundle;
+  const headers = ["No.", "Murid", ...data.assignments.map((assignment) => assignment.label), "Rerata"];
+  const rows = data.students.map((student, index) => [String(index + 1), student.name, ...student.scores.map((score) => formatTpScore(score)), formatTpScore(student.average)]);
+  // Lebar kolom mengikuti isi seperti Rekap Sesi (perencana yang
+  // sama, lebar cetak 523pt, kolom Murid sebagai kolom bungkus).
+  const widthPlan = planRekapColumnWidths({ headers, rows, measure: measurePdfText, headerFontSize: 8, bodyFontSize: 7.5, cellPaddingX: 4, maxTableWidth: 523, wrapColumnIndex: 1 });
+  const columns = headers.map((title, index) => ({ title, width: widthPlan.widths[index]!, chars: widthPlan.chars[index]! }));
+  // Warna sel dari matriks lib/rekap-tp (aturan planRekapCellFill
+  // kolom "nilai" yang sama dengan Rekap Sesi).
+  const cellFills: RekapCellFill[][] = matrix.students.map((student) => [null, null, ...student.fills, student.averageFill]);
+  const footerRow = ["", "Rata-rata kelas", ...data.class_averages.map((value) => formatTpScore(value)), formatTpScore(data.overall_average)];
+  // Pemisah judul memakai "-" biasa seperti judul Rekap Sesi —
+  // aksara di luar ASCII tercetak menjadi "?" oleh penulis PDF.
+  return createTabularPdf(`SIMAK - Rekap TP: ${data.topic_group} - ${data.class.name}`, `Penugasan: ${data.assignments.length} | Murid: ${data.students.length} | Dicetak: ${pdfDate(new Date())}`, columns, rows, { cellFills, headerColor: REKAP_HEADER_PDF_COLOR, footerRow, footerColor: REKAP_HEADER_PDF_COLOR });
+}

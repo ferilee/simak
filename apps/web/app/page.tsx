@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { apiRequest } from "../lib/api";
+import { GelombangSinus } from "../components/GelombangSinus";
 
 type MeResponse = {
   ok: true;
@@ -95,6 +96,7 @@ export default function HomePage() {
     <main className="landing-shell">
       <div className="landing-blob landing-blob-a" aria-hidden="true" />
       <div className="landing-blob landing-blob-b" aria-hidden="true" />
+      <GelombangSinus varian="penuh" />
 
       <div className="landing-inner container">
         <header className="landing-brand-row landing-rise" style={{ animationDelay: "0ms" }}>

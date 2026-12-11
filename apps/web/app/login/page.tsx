@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Toast } from "../../components/Toast";
+import { GelombangSinus } from "../../components/GelombangSinus";
 
 const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api/v1";
 
@@ -50,6 +51,7 @@ export default function LoginPage() {
       <div className="login-orb login-orb-top" aria-hidden="true" />
       <div className="login-orb login-orb-right" aria-hidden="true" />
       <div className="login-orb login-orb-bottom" aria-hidden="true" />
+      <GelombangSinus varian="tipis" />
 
       <header className="site-header login-header container">
         <Link className="brand" href="/login" aria-label="SIMAK login">

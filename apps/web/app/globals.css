@@ -6652,6 +6652,13 @@ a.mcard:active {
   transform: scale(0.98);
 }
 
+/* Tombol mata sandi diposisikan dengan translateY(-50%); penyusutan
+   press global di atas akan menimpanya dan tombolnya melompat turun
+   saat ditekan, jadi posisinya dipertahankan sambil menyusut. */
+button.password-toggle:active:not(:disabled) {
+  transform: translateY(-50%) scale(0.96);
+}
+
 @media (prefers-reduced-motion: reduce) {
   button:active:not(:disabled),
   .button:active,
@@ -6660,5 +6667,9 @@ a.mcard:active {
   .content-link:active,
   a.mcard:active {
     transform: none;
+  }
+
+  button.password-toggle:active:not(:disabled) {
+    transform: translateY(-50%);
   }
 }

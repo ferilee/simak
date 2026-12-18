@@ -148,7 +148,7 @@ a {
   cursor: pointer;
   font-weight: 750;
   text-decoration: none;
-  transition: background 160ms ease, transform 160ms ease;
+  transition: background 160ms ease-out, transform 160ms ease-out;
 }
 
 .button:hover {
@@ -248,7 +248,7 @@ a {
   padding: 24px;
   color: inherit;
   text-decoration: none;
-  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+  transition: border-color 160ms ease-out, box-shadow 160ms ease-out, transform 160ms ease-out;
 }
 
 .role-card:hover {
@@ -736,7 +736,7 @@ a {
   content: "⌄";
   color: var(--color-muted);
   font-size: 18px;
-  transition: transform 160ms ease;
+  transition: transform 160ms ease-out;
 }
 
 .assignment-history[open] summary {
@@ -938,7 +938,7 @@ a {
   color: #ffffff;
   font-size: 13px;
   font-weight: 800;
-  transition: background 0.3s ease;
+  transition: background 0.3s ease-out;
 }
 
 .reading-progress.is-complete .reading-progress-disc {
@@ -1106,7 +1106,7 @@ a {
 .content-link {
   color: inherit;
   text-decoration: none;
-  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+  transition: border-color 160ms ease-out, box-shadow 160ms ease-out, transform 160ms ease-out;
 }
 
 .content-link:hover {
@@ -2617,7 +2617,7 @@ button.wizard-library-link {
   content: "⌄";
   color: var(--color-muted);
   font-size: 18px;
-  transition: transform 160ms ease;
+  transition: transform 160ms ease-out;
 }
 
 .guru-collapsible[open] summary {
@@ -4452,7 +4452,7 @@ button.wizard-library-link {
     border-radius: 18px 18px 0 0;
     background: var(--color-surface);
     padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
-    animation: guru-sheet-up 0.22s ease;
+    animation: guru-sheet-up 0.22s ease-out;
   }
 
   .guru-mobile-sheet-header {
@@ -4788,7 +4788,7 @@ button.wizard-library-link {
   font-weight: 800;
   text-decoration: none;
   box-shadow: 0 12px 28px rgba(23, 92, 211, 0.32);
-  transition: background 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+  transition: background 0.18s ease-out, transform 0.18s ease-out, box-shadow 0.18s ease-out;
 }
 
 .landing-cta:hover {
@@ -6303,7 +6303,7 @@ button.wizard-library-link {
   text-decoration: none;
 }
 a.mcard {
-  transition: box-shadow 160ms ease, transform 160ms ease;
+  transition: box-shadow 160ms ease-out, transform 160ms ease-out;
 }
 a.mcard:hover {
   box-shadow: var(--shadow-card);
@@ -6627,4 +6627,38 @@ a.mcard:hover {
   line-height: 1.6;
   box-sizing: border-box;
   resize: vertical;
+}
+
+/* ── Motion: umpan balik tekan (press) ───────────────────────────────
+   Aturan gerak antarmuka Guidance Book v1.9 (18 Des 2026, dipelajari
+   dari video @whys.ux): tombol harus terasa ditekan — menyusut ke
+   ±0,96 lalu memantul balik (spring lewat transisi transform yang
+   sudah ada). Kartu/tautan besar menyusut lebih lembut (0,98).
+   Blok ini sengaja di akhir berkas supaya :active mengalahkan
+   translateY hover yang spesifikasinya setara. */
+button {
+  transition: transform 160ms ease-out;
+}
+
+button:active:not(:disabled),
+.button:active,
+.landing-cta:active {
+  transform: scale(0.96);
+}
+
+.role-card:active,
+.content-link:active,
+a.mcard:active {
+  transform: scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button:active:not(:disabled),
+  .button:active,
+  .landing-cta:active,
+  .role-card:active,
+  .content-link:active,
+  a.mcard:active {
+    transform: none;
+  }
 }

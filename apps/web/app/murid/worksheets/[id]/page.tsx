@@ -13,6 +13,7 @@ import { Toast } from "../../../../components/Toast";
 import { XpCelebration } from "../../../../components/XpCelebration";
 import { StudentNameBadge } from "../../../../components/StudentNameBadge";
 import { MuridBottomNav } from "../../../../components/MuridBottomNav";
+import { MuridThemeGuard } from "../../../../components/MuridTheme";
 import { useConfirm } from "../../../../components/ConfirmDialog";
 import { MathText } from "../../../../components/MathContent";
 import { InstructionText } from "../../../../components/InstructionText";
@@ -761,12 +762,13 @@ export default function WorksheetPage() {
     }
   }
 
-  if (message && !data) return <main className="murid-page-container" style={styles.container}><Toast message={message} onDismiss={() => setMessage("")} /><Link href="/murid">← Kembali</Link><MuridBottomNav active="penugasan" /></main>;
-  if (!data) return <main className="murid-page-container" style={styles.container}><p>Memuat LKPD...</p><MuridBottomNav active="penugasan" /></main>;
+  if (message && !data) return <main className="murid-page-container murid-dark-mobile" style={styles.container}><MuridThemeGuard /><Toast message={message} onDismiss={() => setMessage("")} /><Link href="/murid">← Kembali</Link><MuridBottomNav active="penugasan" /></main>;
+  if (!data) return <main className="murid-page-container murid-dark-mobile" style={styles.container}><MuridThemeGuard /><p>Memuat LKPD...</p><MuridBottomNav active="penugasan" /></main>;
 
   if (ungrouped) {
     return (
-      <main className="murid-page-container" style={styles.container}>
+      <main className="murid-page-container murid-dark-mobile" style={styles.container}>
+      <MuridThemeGuard />
         {assignmentId ? (
           <div style={styles.backRow}>
             <Link href={`/murid/assignments/${assignmentId}`} style={styles.back}>← Kembali ke penugasan</Link>
@@ -818,7 +820,23 @@ export default function WorksheetPage() {
   const showMaterialBanner = materialBannerVisible(materialInfo, status) && !materialBannerClosed;
 
   return (
-    <main className="murid-page-container" style={styles.container}>
+    <main className="murid-page-container murid-dark-mobile lkpd-page" style={styles.container}>
+      <MuridThemeGuard />
+      <div className="lkpd-focus-header">
+        <Link href={assignmentId ? `/murid/assignments/${assignmentId}` : `/murid/modules/${data.worksheet.module_id}`} className="lkpd-focus-back" aria-label="Kembali">←</Link>
+        <div className="lkpd-focus-heading">
+          <h1>{data.worksheet.title}</h1>
+          <p>{data.worksheet.instructions ?? "Mode fokus"}</p>
+        </div>
+        {status === "draf" ? <span className={`lkpd-save-pill${isDirty() && !autoSaving ? " is-dirty" : ""}`}>{autoSaving ? "Menyimpan…" : isDirty() ? "Belum disimpan" : "✓ Tersimpan otomatis"}</span> : null}
+      </div>
+      {pagedMode ? (
+        <div className="lkpd-focus-progress" aria-label="Progres LKPD">
+          <div className="lkpd-focus-progress-track"><span style={{ width: `${totalCount ? Math.round((answeredCount / totalCount) * 100) : 0}%` }} /></div>
+          <div className="lkpd-focus-progress-labels"><span>{onReview ? "Periksa jawaban" : currentOrdinal !== null ? `Soal ${currentOrdinal} dari ${totalCount}` : "Kuis RUAS"}</span><span>{totalCount ? Math.round((answeredCount / totalCount) * 100) : 0}% terjawab</span></div>
+        </div>
+      ) : null}
+      <div className="lkpd-desktop-head">
       {assignmentId ? (
         <div style={styles.backRow}>
           <Link href={`/murid/assignments/${assignmentId}`} style={styles.back}>← Kembali ke penugasan</Link>
@@ -830,6 +848,7 @@ export default function WorksheetPage() {
       <p style={styles.eyebrow}>SIMAK · LKPD</p>
       <h1 style={styles.title}>{data.worksheet.title}</h1>
       {data.worksheet.instructions ? <InstructionText text={data.worksheet.instructions} style={styles.instructions} /> : null}
+      </div>
       {groupInfo ? (
         <div style={styles.groupCard}>
           <strong>👥 {groupInfo.name} · {groupInfo.class_name}</strong>
@@ -851,7 +870,7 @@ export default function WorksheetPage() {
         </div>
       ) : null}
       {assignmentId ? (
-        <div style={styles.integrityNotice}>
+        <div className="lkpd-integrity-notice" style={styles.integrityNotice}>
           <span style={styles.integrityNoticeIcon} aria-hidden="true">ℹ️</span>
           <div>
             <p style={styles.integrityNoticeTitle}>Aktivitasmu di halaman ini dicatat</p>
@@ -911,7 +930,7 @@ export default function WorksheetPage() {
       ) : null}
 
       {status === "draf" ? (
-        <div style={styles.progressBar}>
+        <div className="lkpd-progress-bar" style={styles.progressBar}>
           <span style={styles.progressText}>
             {onReview
               ? `Periksa jawaban · Terjawab ${answeredCount} dari ${totalCount}`
@@ -930,7 +949,7 @@ export default function WorksheetPage() {
       ) : null}
 
       {pagedMode ? (
-        <nav style={styles.chipRow} aria-label="Navigasi soal">
+        <nav className="lkpd-chip-row" style={styles.chipRow} aria-label="Navigasi soal">
           {data.items.map((item, index) => {
             const ordinal = ordinalOf(index);
             const isActive = index === pageIndex;
@@ -957,7 +976,7 @@ export default function WorksheetPage() {
       ) : null}
 
       {showMaterialBanner && materialInfo ? (
-        <div style={styles.materialBanner} role="note">
+        <div className="lkpd-material-banner" style={styles.materialBanner} role="note">
           <p style={styles.materialBannerText}>
             📖 Kamu belum menuntaskan membaca materi ini. Baca dulu sampai selesai supaya lebih mudah mengerjakan — sekalian dapat +10 XP.
           </p>
@@ -977,7 +996,7 @@ export default function WorksheetPage() {
 
       <div ref={cardTopRef} style={styles.pageAnchor}>
         {pagedMode && onReview ? (
-          <section style={styles.review}>
+          <section className="lkpd-review-card" style={styles.review}>
             <p style={styles.reviewSummary}>{answeredCount} dari {totalCount} soal terjawab</p>
             <p style={styles.reviewHint}>Periksa kembali sebelum mengumpulkan — setelah terkumpul, jawaban tidak dapat diubah.</p>
             <div style={styles.reviewList}>
@@ -985,19 +1004,19 @@ export default function WorksheetPage() {
                 const ordinal = ordinalOf(index);
                 if (ordinal === null) {
                   return (
-                    <button key={item.id} type="button" disabled={autoSaving} style={styles.reviewRow} onClick={() => void goToPage(index)}>
-                      <span style={styles.reviewOrdinal}>RUAS</span>
-                      <span style={styles.reviewPrompt}>Kuis RUAS — buka dari halaman soalnya</span>
+                    <button key={item.id} type="button" disabled={autoSaving} className="lkpd-review-row" style={styles.reviewRow} onClick={() => void goToPage(index)}>
+                      <span className="lkpd-review-ordinal" style={styles.reviewOrdinal}>RUAS</span>
+                      <span className="lkpd-review-prompt" style={styles.reviewPrompt}>Kuis RUAS — buka dari halaman soalnya</span>
                     </button>
                   );
                 }
                 const answered = isItemAnswered(item);
                 const excerpt = item.prompt.length > 90 ? `${item.prompt.slice(0, 90)}…` : item.prompt;
                 return (
-                  <button key={item.id} type="button" disabled={autoSaving} style={styles.reviewRow} onClick={() => void goToPage(index)}>
-                    <span style={styles.reviewOrdinal}>{ordinal}</span>
-                    <span style={styles.reviewPrompt}>{excerpt}</span>
-                    <span style={answered ? styles.reviewChipDone : styles.reviewChipTodo}>{answered ? "Terjawab" : "Belum dijawab"}</span>
+                  <button key={item.id} type="button" disabled={autoSaving} className="lkpd-review-row" style={styles.reviewRow} onClick={() => void goToPage(index)}>
+                    <span className="lkpd-review-ordinal" style={styles.reviewOrdinal}>{ordinal}</span>
+                    <span className="lkpd-review-prompt" style={styles.reviewPrompt}>{excerpt}</span>
+                    <span className={answered ? "lkpd-review-chip is-done" : "lkpd-review-chip is-todo"} style={answered ? styles.reviewChipDone : styles.reviewChipTodo}>{answered ? "Terjawab" : "Belum dijawab"}</span>
                   </button>
                 );
               })}
@@ -1006,11 +1025,12 @@ export default function WorksheetPage() {
         ) : pagedMode && currentItem ? (
           <section style={styles.list}>
             <article
+              className="lkpd-question-card"
               style={{ ...styles.question, ...(liveFlash?.itemId === currentItem.id ? styles.questionLiveFlash : {}) }}
               onFocus={() => { if (liveActive) sendHeartbeatRef.current(); }}
             >
               <div style={styles.cardHead}>
-                <span style={styles.cardTitle}>{currentOrdinal !== null ? `Soal ${currentOrdinal} dari ${totalCount}` : "Kuis RUAS"}</span>
+                <span className="lkpd-card-title" style={styles.cardTitle}>{currentOrdinal !== null ? `Soal ${currentOrdinal}` : "Kuis RUAS"}</span>
                 <span style={styles.metaChips}>
                   <span style={styles.typeChip}>{ITEM_TYPE_LABELS[currentItem.item_type] ?? "Soal"}</span>
                   {currentItem.points > 0 ? <span style={styles.pointsChip}>{currentItem.points} poin</span> : null}
@@ -1077,23 +1097,26 @@ export default function WorksheetPage() {
       </div>
 
       {pagedMode ? (
-        <div style={styles.navBar}>
+        <>
+        <p className="lkpd-focus-note">Navigasi bawah dan tombol + disembunyikan selama mengerjakan, supaya tidak menutupi tombol Kirim dan tidak terketuk tidak sengaja.</p>
+        <div className="lkpd-focus-nav" style={styles.navBar}>
           {onReview ? (
             <>
-              <button type="button" disabled={autoSaving} onClick={() => void goToPage(data.items.length - 1)} style={styles.navButton}>← Kembali ke soal terakhir</button>
+              <button type="button" disabled={autoSaving} onClick={() => void goToPage(data.items.length - 1)} style={styles.navButton}>Kembali ke soal terakhir</button>
               <button type="button" disabled={saving} onClick={() => void submitWorksheet()} style={{ ...styles.navButton, ...styles.navPrimary }}>{submitLabel(groupInfo ? "Kumpulkan atas nama kelompok" : "Kumpulkan")}</button>
             </>
           ) : (
             <>
-              <button type="button" disabled={pageIndex === 0 || autoSaving} onClick={() => void goToPage(pageIndex - 1)} style={styles.navButton}>← Sebelumnya</button>
+              <button type="button" disabled={pageIndex === 0 || autoSaving} onClick={() => void goToPage(pageIndex - 1)} style={styles.navButton}>Sebelumnya</button>
               {pageIndex >= data.items.length - 1 ? (
-                <button type="button" disabled={autoSaving} onClick={() => void goToPage(data.items.length)} style={{ ...styles.navButton, ...styles.navPrimary }}>Periksa jawaban →</button>
+                <button type="button" disabled={autoSaving} onClick={() => void goToPage(data.items.length)} style={{ ...styles.navButton, ...styles.navPrimary }}>Periksa jawaban</button>
               ) : (
-                <button type="button" disabled={autoSaving} onClick={() => void goToPage(pageIndex + 1)} style={{ ...styles.navButton, ...styles.navPrimary }}>Berikutnya →</button>
+                <button type="button" disabled={autoSaving} onClick={() => void goToPage(pageIndex + 1)} style={{ ...styles.navButton, ...styles.navPrimary }}>Berikutnya</button>
               )}
             </>
           )}
         </div>
+        </>
       ) : (
         <div style={styles.actions}>
           <button type="button" disabled={saving || status !== "draf"} onClick={() => void saveDraft()} style={styles.secondaryButton}>Simpan draf</button>
@@ -1176,8 +1199,8 @@ function AnswerField({
 }) {
   if (item.item_type === "pilihan_ganda") {
     const options = stringOptions(item, "options");
-    return <div style={styles.options}>{options.map((option) => (
-      <label key={option} style={styles.option}><input type="radio" name={`item-${item.id}`} value={option} checked={value === option} disabled={disabled} onChange={(event) => onChange(event.target.value)} /><MathText text={option} /></label>
+    return <div className="lkpd-options" style={styles.options}>{options.map((option, index) => (
+      <label key={option} className="lkpd-option" style={styles.option}><input type="radio" name={`item-${item.id}`} value={option} checked={value === option} disabled={disabled} onChange={(event) => onChange(event.target.value)} /><span className="lkpd-option-letter" aria-hidden="true">{String.fromCharCode(65 + index)}</span><MathText text={option} /></label>
     ))}</div>;
   }
   if (item.item_type === "uraian") {

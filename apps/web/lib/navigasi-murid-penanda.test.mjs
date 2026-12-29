@@ -115,7 +115,7 @@ check(
 check(
   "tidak ada garis penanda untuk butir tak aktif",
   !css.includes(".murid-bottom-nav-item::before") &&
-    count(css, ".murid-bottom-nav-item.is-active::before") === 1,
+    count(css, ".murid-bottom-nav-item.is-active::before") === 2,
 );
 
 // --- Menu samping desktop: garis tepi kiri + label biru ---
@@ -169,11 +169,11 @@ check(
 // --- Semantik keadaan aktif (aksesibilitas) ---
 check(
   "bilah bawah menandai aktif dengan aria-current=\"page\"",
-  bottomNav.includes('aria-current={active === item.key ? "page" : undefined}'),
+  bottomNav.includes('aria-current={activeKey === item.key ? "page" : undefined}'),
 );
 check(
   "kelas is-active bilah bawah tetap digerakkan prop active",
-  bottomNav.includes('active === item.key ? " is-active" : ""'),
+  bottomNav.includes('activeKey === item.key ? " is-active" : ""'),
 );
 check(
   "kelima tautan samping menandai aktif dengan aria-current=\"page\"",

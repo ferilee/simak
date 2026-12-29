@@ -9,6 +9,7 @@ import { submissionStatusLabel } from "../../../lib/labels";
 import { Toast } from "../../../../components/Toast";
 import { StudentNameBadge } from "../../../../components/StudentNameBadge";
 import { MuridBottomNav } from "../../../../components/MuridBottomNav";
+import { MuridThemeGuard } from "../../../../components/MuridTheme";
 import { InstructionText } from "../../../../components/InstructionText";
 
 type AssignmentDetail = {
@@ -141,7 +142,7 @@ export default function AssignmentPage() {
     const parts = countdownParts(new Date(waiting.opens_at).getTime(), nowMs);
     const units = countdownUnits(parts);
     return (
-      <main className="murid-page-container" style={styles.waitingContainer}>
+      <main className="murid-page-container murid-dark-mobile" style={styles.waitingContainer}><MuridThemeGuard />
         <Link href="/murid" style={styles.back}>← Ruang murid</Link>
         <section style={styles.waitingCard}>
           <WaitingIllustration />
@@ -175,8 +176,8 @@ export default function AssignmentPage() {
       </main>
     );
   }
-  if (message && !data) return <main className="murid-page-container" style={styles.container}><Toast message={message} onDismiss={() => setMessage("")} /><Link href="/murid">← Kembali</Link><MuridBottomNav active="penugasan" /></main>;
-  if (!data) return <main className="murid-page-container" style={styles.container}><p>Memuat penugasan...</p><MuridBottomNav active="penugasan" /></main>;
+  if (message && !data) return <main className="murid-page-container murid-dark-mobile" style={styles.container}><MuridThemeGuard /><Toast message={message} onDismiss={() => setMessage("")} /><Link href="/murid">← Kembali</Link><MuridBottomNav active="penugasan" /></main>;
+  if (!data) return <main className="murid-page-container murid-dark-mobile" style={styles.container}><MuridThemeGuard /><p>Memuat penugasan...</p><MuridBottomNav active="penugasan" /></main>;
 
   // Tanda selesai per langkah hanya dari bukti nyata: LKPD dari status
   // attempt (terkumpul/dinilai), Kuis RUAS dari status "completed" di RUAS
@@ -195,7 +196,8 @@ export default function AssignmentPage() {
   const stepCheckOrdinals = steps.map((step) => (step.complete ? completedSeen++ : -1));
 
   return (
-    <main className="murid-page-container" style={styles.container}>
+    <main className="murid-page-container murid-dark-mobile" style={styles.container}>
+      <MuridThemeGuard />
       <Link href="/murid" style={styles.back}>← Ruang murid</Link>
       <p style={styles.eyebrow}>SIMAK · PENUGASAN</p>
       <h1 style={styles.title}>{data.assignment.title}</h1>

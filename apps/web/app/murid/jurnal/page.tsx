@@ -16,6 +16,7 @@ import {
 import { useConfirm } from "../../../components/ConfirmDialog";
 import { Toast } from "../../../components/Toast";
 import { MuridBottomNav } from "../../../components/MuridBottomNav";
+import { MuridHeader } from "../../../components/MuridHeader";
 
 // Halaman "Jurnal Belajar" (Hub Murid Tahap 3): refleksi harian murid —
 // bentuk permanen tahap Transform pada alur DELTA. Murid menulis entri
@@ -181,8 +182,9 @@ export default function JurnalBelajarPage() {
   const groups = entries ? groupEntriesByDate(entries) : [];
 
   return (
-    <main className="murid-page-container" style={styles.container}>
-      <Link href="/murid" style={styles.back}>← Ruang murid</Link>
+    <main className="dashboard-shell mobile-shell murid-page-container murid-dark-mobile">
+      <MuridHeader mobileTitle="Jurnal belajar" mobileSubtitle="Refleksi sesudah belajar" />
+      <div style={styles.container}>
       {message ? <Toast message={message} onDismiss={() => setMessage("")} /> : null}
 
       <section style={styles.hero}>
@@ -350,14 +352,14 @@ export default function JurnalBelajarPage() {
           ) : null}
         </div>
       )}
+      </div>
       <MuridBottomNav active="jurnal" />
     </main>
   );
 }
 
 const styles = {
-  container: { maxWidth: 720, margin: "0 auto", padding: "32px 20px 64px" },
-  back: { color: "#175cd3", textDecoration: "none" },
+  container: { maxWidth: 720, margin: "0 auto", padding: "8px 20px 64px" },
   muted: { color: "#667085", lineHeight: 1.5, margin: "20px 0 0" },
   hero: { background: "#f5f3ff", border: "1px solid #ddd6fe", borderRadius: 16, padding: "24px 20px 26px", marginTop: 24, display: "grid", gap: 8, justifyItems: "center" as const, textAlign: "center" as const },
   heroEmoji: { fontSize: 40, lineHeight: 1 },

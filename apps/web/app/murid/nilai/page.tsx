@@ -9,6 +9,7 @@ import { decideBaruMarkers, gradeScoreTone, readNilaiSayaBaseline, summarizeGrad
 import { parseAtpCode } from "../../../lib/pemilih-cepat";
 import { Toast } from "../../../components/Toast";
 import { MuridBottomNav } from "../../../components/MuridBottomNav";
+import { MuridHeader } from "../../../components/MuridHeader";
 
 // Halaman "Nilai Saya" (v1.0.35; rombak tampilan v1.0.64): rangkuman
 // nilai LKPD murid yang sudah terbit, satu kartu per penugasan, terbaru
@@ -88,13 +89,14 @@ export default function NilaiSayaPage() {
     };
   }, [router]);
 
-  if (!rows && !message) return <main style={styles.container}><p>Memuat nilai...</p></main>;
+  if (!rows && !message) return (<main className="dashboard-shell mobile-shell murid-page-container murid-dark-mobile"><MuridHeader mobileTitle="Nilai saya" mobileSubtitle="Nilai LKPD yang sudah terbit" /><div style={styles.container}><p>Memuat nilai...</p></div><MuridBottomNav active="nilai" /></main>);
 
   const summary = rows ? summarizeGrades(rows) : { count: 0, average: null };
 
   return (
-    <main className="murid-page-container" style={styles.container}>
-      <Link href="/murid" style={styles.back}>← Ruang murid</Link>
+    <main className="dashboard-shell mobile-shell murid-page-container murid-dark-mobile">
+      <MuridHeader mobileTitle="Nilai saya" mobileSubtitle="Nilai LKPD yang sudah terbit" />
+      <div style={styles.container}>
       {message ? <Toast message={message} onDismiss={() => setMessage("")} /> : null}
 
       {rows && rows.length > 0 ? (
@@ -167,6 +169,7 @@ export default function NilaiSayaPage() {
           );
         })}
       </div>
+      </div>
       <MuridBottomNav active="nilai" />
     </main>
   );
@@ -198,8 +201,7 @@ const scoreToneStyles: Record<GradeScoreTone, { background: string; border: stri
 };
 
 const styles = {
-  container: { maxWidth: 720, margin: "0 auto", padding: "32px 20px 64px" },
-  back: { color: "#175cd3", textDecoration: "none" },
+  container: { maxWidth: 720, margin: "0 auto", padding: "8px 20px 64px" },
   muted: { color: "#667085", lineHeight: 1.5, margin: 0 },
   list: { display: "grid", gap: 12, marginTop: 20 },
   // Kepala hero + keadaan kosong: bahasa visual halaman tunggu

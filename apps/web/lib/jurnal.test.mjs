@@ -91,8 +91,9 @@ check("PENSIUN v1.0.76: beranda tanpa kartu Jurnal belajar (bukan lagi bagian la
   !muridPage.includes("<h3>Jurnal belajar</h3>"));
 check("PENSIUN v1.0.76: beranda tidak memuat ringkasan jurnal dari /murid/jurnal?limit=1",
   !muridPage.includes("/murid/jurnal?limit=1") && !muridPage.includes("journalDateLabel(journal.latest"));
-check("jurnal tujuan navigasi kelas satu: bilah bawah memuat butir Jurnal belajar → /murid/jurnal",
-  bottomNav.includes('key: "jurnal"') && bottomNav.includes('href: "/murid/jurnal"') && bottomNav.includes('label: "Jurnal belajar"'));
+const profilPage = readFileSync(join(here, "../app/murid/profil/page.tsx"), "utf8");
+check("jurnal di menu Profil dan tab Profil aktif untuk jurnal",
+  profilPage.includes('href="/murid/jurnal"') && bottomNav.includes('active === "jurnal"') && bottomNav.includes('label: "Profil"'));
 check("jurnal tujuan navigasi kelas satu: menu desktop beranda menautkan /murid/jurnal",
   muridPage.includes('href="/murid/jurnal"'));
 check("halaman jurnal memasang bilah bawah dengan tab jurnal aktif",

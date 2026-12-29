@@ -17,12 +17,11 @@ import { kelasChip, progresChip, type MuridSectionChip } from "../../lib/beranda
 import { muridTabFromSearch, type MuridHomeTab } from "../../lib/tab-murid";
 import { submissionStatusLabel } from "../lib/labels";
 import { Toast } from "../../components/Toast";
-import { NotificationSettings } from "../../components/NotificationSettings";
-import { disablePushNotificationsForLogout } from "../../lib/notifications";
+import { MuridHeader } from "../../components/MuridHeader";
 import { Modal } from "../../components/Modal";
 import { InstructionText } from "../../components/InstructionText";
 import { MuridBottomNav, type MuridTab } from "../../components/MuridBottomNav";
-import { DashboardSkeleton, MobileBottomSheet, MobileHeaderShrinkGuard, MobileScrollMemory } from "../../components/MobileShell";
+import { DashboardSkeleton, MobileBottomSheet, MobileScrollMemory } from "../../components/MobileShell";
 
 type ClassSummary = {
   id: number;
@@ -335,6 +334,24 @@ export default function MuridPage() {
   // Chip status kepala kartu bagian beranda (calon v1.0.74,
   // lib/beranda-murid): diturunkan dari data yang sudah dimuat tiap
   // bagian itu sendiri — tanpa panggilan data baru.
+  const allGuidedModules = (() => {
+    const plan = planGuidedMaterials(materialInputs, "semua", "");
+    const byId = new Map<number, GuidedModule<MaterialCardData>>();
+    if (plan.hero) byId.set(plan.hero.id, plan.hero);
+    for (const section of plan.groups) for (const module of section.modules) byId.set(module.id, module);
+    for (const module of plan.archive) byId.set(module.id, module);
+    return [...byId.values()];
+  })();
+  const nearestAssignments = data.assignments
+    .filter((assignment) => !assignment.completed && !assignment.locked && ["belum", "draf", "terlambat"].includes(assignment.progress))
+    .sort((a, b) => a.due_at.localeCompare(b.due_at));
+  const nextAssignment = nearestAssignments[0] ?? null;
+  const nextModule = allGuidedModules.find((module) => !module.locked && !module.materialCompleted) ?? null;
+  const berandaProgress = data.assignments.length > 0
+    ? Math.round((completedAssignments / data.assignments.length) * 100)
+    : data.modules.length > 0
+      ? Math.round((completedModules / data.modules.length) * 100)
+      : 0;
   const kelasSectionChip = kelasChip(data.classes.length);
   const progresSectionChip = progresChip(data.xp?.total ?? null);
   // Progres level kasat di kartu Progres belajar (Fitur Kilau Murid):
@@ -398,14 +415,9 @@ export default function MuridPage() {
     }
   }
 
-  async function logout() {
-    await disablePushNotificationsForLogout();
-    await apiRequest("/auth/logout", { method: "POST" }).catch(() => undefined);
-    router.replace("/login");
-  }
-
   useEffect(() => {
     void load();
+    if (window.matchMedia("(max-width: 760px)").matches) setMaterialsExpanded(true);
   }, []);
 
   async function joinClass(event: FormEvent<HTMLFormElement>) {
@@ -429,29 +441,14 @@ export default function MuridPage() {
   if (loading) return <DashboardSkeleton label="Memuat ruang murid..." />;
 
   return (
-    <main className="dashboard-shell mobile-shell">
-      <header className="dashboard-header dashboard-header-murid mobile-sticky-header container">
-        <div>
-          <Link className="brand" href="/" aria-label="SIMAK beranda">
-            <span className="brand-mark" aria-hidden="true">S</span>
-            SIMAK
-          </Link>
-          <p className="eyebrow" style={{ marginTop: 28 }}>Ruang murid</p>
-          <h1 className="dashboard-title">Halo, {displayName}</h1>
-          <p className="dashboard-subtitle">Ikuti langkah belajar Anda dari satu ruang yang terarah.</p>
-        </div>
-        <div className="dashboard-actions">
-          <NotificationSettings />
-          <button type="button" onClick={() => void logout()} className="button button-secondary dashboard-logout-murid" aria-label="Keluar" title="Keluar">
-            <svg className="dashboard-logout-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M10 17l5-5-5-5" />
-              <path d="M15 12H3" />
-              <path d="M21 19V5a2 2 0 0 0-2-2h-6" />
-            </svg>
-            <span className="dashboard-logout-label">Keluar</span>
-          </button>
-        </div>
-      </header>
+    <main className="dashboard-shell mobile-shell murid-dark-mobile">
+      <MuridHeader
+        displayName={displayName}
+        mobileTitle={activeTab === "dashboard" ? `Halo, ${displayName}` : activeTab === "materi" ? "Materi" : "Tugas"}
+        mobileSubtitle={activeTab === "dashboard"
+          ? data.classes.length > 0 ? `${data.classes[0].name} · ${data.classes[0].subject}` : "Ruang belajar SIMAK"
+          : activeTab === "materi" ? "Baca materi, lalu kerjakan LKPD-nya" : "Tugas minggu ini dan tenggat terdekat"}
+      />
 
       {message ? <Toast message={message} onDismiss={() => setMessage("")} /> : null}
 
@@ -659,6 +656,63 @@ export default function MuridPage() {
 
           {studentStep === 0 ? (
             <div className="wizard-step-content">
+              <div className="mockup-beranda">
+                <section className="mockup-continue-card">
+                  <span className="mockup-continue-label">Lanjutkan belajar</span>
+                  {nextAssignment ? (
+                    <>
+                      <strong>{nextAssignment.title}</strong>
+                      <span>{nextAssignment.atp_label ?? "Tugas berikutnya"} · Batas {formatDate(nextAssignment.due_at)}</span>
+                      <div className="mockup-progress-track" role="progressbar" aria-valuenow={berandaProgress} aria-valuemin={0} aria-valuemax={100} aria-label={`Progres belajar ${berandaProgress}%`}>
+                        <span style={{ width: `${berandaProgress}%` }} />
+                      </div>
+                      <small>{berandaProgress}% tugas selesai</small>
+                      <Link href={`/murid/assignments/${nextAssignment.id}`} className="mockup-continue-button">Mulai LKPD</Link>
+                    </>
+                  ) : nextModule ? (
+                    <>
+                      <strong>{nextModule.title}</strong>
+                      <span>{nextModule.atpLabel ?? nextModule.subject} · {nextModule.description ?? "Materi berikutnya untukmu"}</span>
+                      <div className="mockup-progress-track" role="progressbar" aria-valuenow={berandaProgress} aria-valuemin={0} aria-valuemax={100} aria-label={`Progres materi ${berandaProgress}%`}>
+                        <span style={{ width: `${berandaProgress}%` }} />
+                      </div>
+                      <small>{berandaProgress}% materi tuntas</small>
+                      <Link href={`/murid/modules/${nextModule.id}`} className="mockup-continue-button">Baca materi</Link>
+                    </>
+                  ) : (
+                    <>
+                      <strong>Belum ada yang berjalan</strong>
+                      <span>Materi dan tugas dari gurumu akan tampil di sini.</span>
+                    </>
+                  )}
+                </section>
+
+                <div className="mockup-section-head">
+                  <h3>Materi untukmu</h3>
+                  <span>Geser menyamping</span>
+                </div>
+                {allGuidedModules.length > 0 ? (
+                  <div className="content-list mobile-snap-row mockup-material-rail">
+                    {allGuidedModules.slice(0, 8).map((module) => (
+                      <GuidedModuleCard key={module.id} module={module} inArchive={module.materialCompleted} onSelect={setSelectedModule} />
+                    ))}
+                  </div>
+                ) : <p className="empty-state">Belum ada materi terbit untuk kelas Anda.</p>}
+
+                <div className="mockup-section-head">
+                  <h3>Tugas terdekat</h3>
+                  <Link href="/murid?tab=penugasan">Lihat semua ›</Link>
+                </div>
+                {nearestAssignments.length > 0 ? (
+                  <div className="content-list">
+                    {nearestAssignments.slice(0, 2).map((assignment) => (
+                      <AssignmentCard key={assignment.id} assignment={assignment} onSelect={setSelectedAssignment} />
+                    ))}
+                  </div>
+                ) : <p className="empty-state">Tidak ada tugas yang sedang menunggu. Kerja bagus!</p>}
+                <p className="mockup-updated-note">Terakhir diperbarui dari data SIMAK akunmu.</p>
+              </div>
+
               <section className="murid-home-card murid-home-card--kelas">
                 <div className="kelas-ringkas-bar">
                   <span className="murid-home-card-icon murid-home-card-icon--kelas" aria-hidden="true">
@@ -845,8 +899,15 @@ export default function MuridPage() {
           {studentStep === 2 ? (
             <section className="wizard-step-content">
               <div className="dashboard-section-heading">
-                <h3>Penugasan aktif</h3>
-                <span>{pagerAssignments.length} penugasan</span>
+                <h3>Tugas minggu ini</h3>
+                <span>{pagerAssignments.length} tugas</span>
+              </div>
+              <div className="mockup-tugas-list content-list">
+                {pagerAssignments.map((assignment) => assignment.locked ? (
+                  <LockedAssignmentCard key={assignment.id} assignment={assignment} onSelect={setSelectedAssignment} />
+                ) : (
+                  <AssignmentCard key={assignment.id} assignment={assignment} onSelect={setSelectedAssignment} />
+                ))}
               </div>
               {currentAssignment ? (
                 <>
@@ -1007,19 +1068,18 @@ export default function MuridPage() {
         title={selectedModule?.title ?? "Detail materi"}
         onClose={() => setSelectedModule(null)}
       >
-        {selectedModule ? <ModuleSheetContent module={selectedModule} /> : null}
+        {selectedModule ? <ModuleSheetContent module={selectedModule} assignment={data.assignments.find((assignment) => assignment.module_id === selectedModule.id && !assignment.locked) ?? null} /> : null}
       </MobileBottomSheet>
       <MobileBottomSheet
         open={selectedAssignment !== null}
         title={selectedAssignment?.title ?? "Detail penugasan"}
         onClose={() => setSelectedAssignment(null)}
       >
-        {selectedAssignment ? <AssignmentSheetContent assignment={selectedAssignment} /> : null}
+        {selectedAssignment ? <AssignmentSheetContent assignment={selectedAssignment} onClose={() => setSelectedAssignment(null)} /> : null}
       </MobileBottomSheet>
       <Suspense fallback={null}>
         <MuridTabUrlSync onSync={setActiveTab} />
       </Suspense>
-      <MobileHeaderShrinkGuard />
       <MobileScrollMemory storageKey={`murid:${activeTab}`} />
       <MuridBottomNav active={activeTab}
         hasNewGrades={hasNewGrades}
@@ -1328,36 +1388,82 @@ function formatDate(value: string) {
 // Isi bottom sheet fase 2. Data yang ditampilkan hanya ringkasan
 // yang sudah ada pada kartu; membuka materi/penugasan tetap lewat
 // halaman tujuan yang sama seperti desktop.
-function ModuleSheetContent({ module }: { module: GuidedModule<MaterialCardData> }) {
+function relativeDeadline(value: string) {
+  const due = new Date(value);
+  const now = new Date();
+  const time = new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(due).replace(":", ".");
+  const dayMs = 24 * 60 * 60 * 1000;
+  const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const startDue = new Date(due.getFullYear(), due.getMonth(), due.getDate()).getTime();
+  const days = Math.round((startDue - startToday) / dayMs);
+  if (days < 0) return `Lewat ${Math.abs(days)} hari`;
+  if (days === 0) return `Hari ini, ${time}`;
+  if (days === 1) return `Besok, ${time}`;
+  if (days === 7) return "1 minggu lagi";
+  if (days > 7 && days % 7 === 0) return `${days / 7} minggu lagi`;
+  return `${days} hari lagi`;
+}
+
+function ModuleSheetContent({ module, assignment }: { module: GuidedModule<MaterialCardData>; assignment: AssignmentSummary | null }) {
   const minutes = readingMinutes(module.word_count);
-  const meta = [
-    module.atpLabel,
-    module.subject,
-    guidedGroupName(module.topicGroup),
-    module.materialCompleted ? "✓ Tuntas" : module.locked ? "🔒 Terkunci" : "Siap dibaca",
+  const status = module.locked
+    ? "Terkunci"
+    : module.materialCompleted
+      ? "Tuntas"
+      : assignment && ["draf", "terlambat"].includes(assignment.progress)
+        ? "Sedang dikerjakan"
+        : "Belum mulai";
+  const allocation = [
     module.block_count > 0 ? `${module.block_count} blok` : null,
-    minutes !== null ? `±${minutes} menit` : null,
-  ].filter((part): part is string => part !== null && part !== "");
+    minutes !== null ? `±${minutes} menit baca` : null,
+  ].filter(Boolean).join(" · ") || "Mengikuti alur materi";
+  const progress = module.materialCompleted
+    ? "Materi tuntas"
+    : assignment
+      ? submissionStatusLabel(assignment.progress)
+      : "Belum mulai";
   return (
-    <>
-      <div className="mobile-sheet-meta">
-        {meta.map((item) => <span key={item}>{item}</span>)}
-      </div>
+    <div className="mockup-sheet-content">
+      <span className={`mockup-sheet-status mockup-sheet-status--${status === "Tuntas" ? "done" : status === "Terkunci" ? "locked" : status === "Sedang dikerjakan" ? "active" : "idle"}`}>{status}</span>
       <p className="mobile-sheet-description">{module.description ?? "Materi pembelajaran SIMAK."}</p>
+      <section className="mockup-sheet-info mockup-sheet-info--wide">
+        <span>TUJUAN</span>
+        <strong>{module.description ?? `Memahami materi ${module.title} lalu mengerjakan LKPD-nya.`}</strong>
+      </section>
+      <div className="mockup-sheet-info-grid">
+        <section className="mockup-sheet-info">
+          <span>ALOKASI</span>
+          <strong>{allocation}</strong>
+        </section>
+        <section className="mockup-sheet-info">
+          <span>PROGRES</span>
+          <strong>{progress}</strong>
+        </section>
+      </div>
+      <p className="mockup-sheet-flow">Alur: baca materi → LKPD → kuis RUAS → exit ticket 3–2–1.</p>
       {module.locked ? (
         <p className="assignment-locked-note">
           🔒 Terkunci{module.lockedByTitle ? <> — selesaikan dulu: <strong>{module.lockedByTitle}</strong></> : ""}
         </p>
+      ) : assignment ? (
+        <>
+          <Link href={`/murid/assignments/${assignment.id}`} className="button mobile-sheet-action mockup-sheet-primary">
+            Mulai LKPD
+          </Link>
+          <Link href={`/murid/modules/${module.id}`} className="button button-secondary mobile-sheet-action mockup-sheet-secondary">
+            Baca materi dulu
+          </Link>
+        </>
       ) : (
-        <Link href={`/murid/modules/${module.id}`} className="button mobile-sheet-action">
-          Buka materi
+        <Link href={`/murid/modules/${module.id}`} className="button mobile-sheet-action mockup-sheet-primary">
+          Baca materi
         </Link>
       )}
-    </>
+    </div>
   );
 }
 
-function AssignmentSheetContent({ assignment }: { assignment: AssignmentSummary }) {
+function AssignmentSheetContent({ assignment, onClose }: { assignment: AssignmentSummary; onClose: () => void }) {
   const steps = planAssignmentSteps({
     hasModule: assignment.module_id !== null,
     materialCompleted: assignment.material_completed,
@@ -1367,36 +1473,52 @@ function AssignmentSheetContent({ assignment }: { assignment: AssignmentSummary 
     exitTicketSubmitted: assignment.exit_ticket_submitted,
   });
   const nextStep = steps.find((step) => !step.done);
-  const meta = [
+  const status = assignment.locked
+    ? "Terkunci"
+    : assignment.progress === "belum" || assignment.progress === "belum_dibuka"
+      ? "Belum mulai"
+      : assignment.progress === "draf" || assignment.progress === "terlambat"
+        ? "Sedang dikerjakan"
+        : submissionStatusLabel(assignment.progress);
+  const context = [
     assignment.atp_label,
-    assignment.work_mode === "kelompok" ? `👥 Kelompok${assignment.group ? ` · ${assignment.group.name}` : ""}` : "Individu",
-    `Status: ${submissionStatusLabel(assignment.progress)}`,
-    `Batas ${formatDate(assignment.due_at)}`,
-  ].filter((part): part is string => part !== null && part !== "");
+    assignment.work_mode === "kelompok" ? `Kelompok${assignment.group ? ` ${assignment.group.name}` : ""}` : "Individu",
+  ].filter(Boolean).join(" · ");
+  const finished = assignment.completed || assignment.progress === "terkumpul" || assignment.progress === "dinilai";
   return (
-    <>
-      <div className="mobile-sheet-meta">
-        {meta.map((item) => <span key={item}>{item}</span>)}
-      </div>
+    <div className="mockup-sheet-content">
+      <span className={`mockup-sheet-status mockup-sheet-status--${finished ? "done" : assignment.locked ? "locked" : status === "Sedang dikerjakan" ? "active" : "idle"}`}>{status}</span>
       {assignment.instructions ? (
         <InstructionText text={assignment.instructions} className="mobile-sheet-description" />
       ) : (
-        <p className="mobile-sheet-description">Buka detail penugasan untuk mulai.</p>
+        <p className="mobile-sheet-description">Buka detail tugas untuk mulai.</p>
       )}
+      <div className="mockup-sheet-info-grid">
+        <section className="mockup-sheet-info">
+          <span>TENGGAT</span>
+          <strong>{relativeDeadline(assignment.due_at)}</strong>
+          <small>{formatDate(assignment.due_at)}</small>
+        </section>
+        <section className="mockup-sheet-info">
+          <span>KONTEKS</span>
+          <strong>{context}</strong>
+          <small>{nextStep ? `Berikutnya: ${nextStep.label}` : "Semua langkah selesai"}</small>
+        </section>
+      </div>
       {assignment.locked ? (
         <p className="assignment-locked-note">
           🔒 Terkunci{assignment.locked_by_title ? <> — selesaikan dulu: <strong>{assignment.locked_by_title}</strong></> : ""}
         </p>
       ) : (
         <>
-          <p className="mobile-sheet-description">
-            {nextStep ? <>Langkah berikutnya: <strong>{nextStep.label}</strong>{nextStep.hint ? ` — ${nextStep.hint}` : ""}</> : "Semua langkah selesai ✓"}
-          </p>
-          <Link href={`/murid/assignments/${assignment.id}`} className="button mobile-sheet-action">
-            Buka penugasan
+          <Link href={`/murid/assignments/${assignment.id}`} className="button mobile-sheet-action mockup-sheet-primary">
+            {finished ? "Lihat tugas" : "Kerjakan sekarang"}
           </Link>
+          <button type="button" className="button button-secondary mobile-sheet-action mockup-sheet-secondary" onClick={onClose}>
+            Nanti saja
+          </button>
         </>
       )}
-    </>
+    </div>
   );
 }

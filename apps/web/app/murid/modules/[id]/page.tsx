@@ -9,6 +9,7 @@ import { ReadingProgress } from "../../../../components/ReadingProgress";
 import { XpCelebration } from "../../../../components/XpCelebration";
 import { xpPointsFor } from "../../../../lib/xp";
 import { MuridBottomNav } from "../../../../components/MuridBottomNav";
+import { MuridThemeGuard } from "../../../../components/MuridTheme";
 import { InteractiveBlock } from "../../../../components/InteractiveBlock";
 import { Toast } from "../../../../components/Toast";
 import { MarkdownHtml, MathHtml, MathText } from "../../../../components/MathContent";
@@ -73,11 +74,12 @@ export default function ModulePage() {
       .catch(() => {});
   }, []);
 
-  if (message) return <main className="murid-page-container" style={styles.container}><Toast message={message} onDismiss={() => setMessage("")} /><Link href="/murid">← Kembali ke ruang murid</Link><MuridBottomNav active="materi" /></main>;
-  if (!data) return <main className="murid-page-container" style={styles.container}><p>Memuat materi...</p><MuridBottomNav active="materi" /></main>;
+  if (message) return <main className="murid-page-container murid-dark-mobile" style={styles.container}><MuridThemeGuard /><Toast message={message} onDismiss={() => setMessage("")} /><Link href="/murid">← Kembali ke ruang murid</Link><MuridBottomNav active="materi" /></main>;
+  if (!data) return <main className="murid-page-container murid-dark-mobile" style={styles.container}><MuridThemeGuard /><p>Memuat materi...</p><MuridBottomNav active="materi" /></main>;
 
   return (
-    <main className="murid-page-container" style={styles.container}>
+    <main className="murid-page-container murid-dark-mobile" style={styles.container}>
+      <MuridThemeGuard />
       <Link href="/murid" style={styles.back}>← Ruang murid</Link>
       <p style={styles.subject}>{data.module.subject}</p>
       <h1 style={styles.title}>{data.module.title}</h1>

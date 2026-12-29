@@ -618,6 +618,13 @@ a {
   gap: 8px;
 }
 
+.murid-header-title-mobile,
+.murid-header-subtitle-mobile,
+.mockup-beranda,
+.mockup-tugas-list {
+  display: none;
+}
+
 .dashboard-logout-icon {
   width: 18px;
   height: 18px;
@@ -4074,7 +4081,7 @@ button.wizard-library-link {
 
 .mobile-bottom-sheet-header h2 {
   margin: 0;
-  font-size: 21px;
+  font-size: 25px;
   line-height: 1.25;
   letter-spacing: -0.02em;
 }
@@ -4112,6 +4119,91 @@ button.wizard-library-link {
   justify-content: center;
 }
 
+.mockup-sheet-content {
+  display: grid;
+  gap: 14px;
+}
+
+.mockup-sheet-status {
+  justify-self: start;
+  border-radius: 999px;
+  padding: 7px 12px;
+  background: #eff4ff;
+  color: #1849a9;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.mockup-sheet-status--active {
+  background: #fffaeb;
+  color: #b54708;
+}
+
+.mockup-sheet-status--done {
+  background: #ecfdf3;
+  color: #027a48;
+}
+
+.mockup-sheet-status--locked {
+  background: #f2f4f7;
+  color: #475467;
+}
+
+.mockup-sheet-info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.mockup-sheet-info {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  border: 1px solid var(--color-border-soft);
+  border-radius: 20px;
+  padding: 16px;
+  background: var(--color-surface-subtle, #f8fafc);
+}
+
+.mockup-sheet-info span {
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.mockup-sheet-info strong {
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.mockup-sheet-info small {
+  color: var(--color-muted);
+  line-height: 1.4;
+}
+
+.mockup-sheet-flow {
+  margin: 0;
+  color: var(--color-muted);
+  line-height: 1.5;
+}
+
+.mockup-sheet-primary,
+.mockup-sheet-secondary {
+  min-height: 58px;
+  border-radius: 18px;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.mockup-sheet-primary {
+  background: #175cd3;
+}
+
+.mockup-sheet-secondary {
+  background: var(--color-surface);
+}
+
 @keyframes mobile-bottom-sheet-up {
   from {
     opacity: 0.55;
@@ -4146,9 +4238,42 @@ button.wizard-library-link {
     backdrop-filter: blur(16px);
   }
 
-  .mobile-sticky-header .eyebrow,
-  .mobile-sticky-header .dashboard-subtitle {
+  .mobile-sticky-header .eyebrow {
     display: none;
+  }
+
+  .dashboard-header-murid.mobile-sticky-header .dashboard-actions {
+    display: none;
+  }
+
+  .murid-header-title-desktop,
+  .murid-header-subtitle-desktop {
+    display: none;
+  }
+
+  .murid-header-title-mobile,
+  .murid-header-subtitle-mobile {
+    display: inline;
+  }
+
+  .dashboard-header-murid.mobile-sticky-header .dashboard-subtitle {
+    display: block;
+    margin-top: 2px;
+    font-size: 12.5px;
+    line-height: 1.35;
+  }
+
+  .murid-bottom-nav-item.is-active {
+    color: #102a56;
+  }
+
+  .murid-bottom-nav-item.is-active::before {
+    background: #f5a623;
+  }
+
+  .murid-bottom-nav-icon svg {
+    width: 23px;
+    height: 23px;
   }
 
   .mobile-sticky-header .dashboard-title {
@@ -4172,7 +4297,18 @@ button.wizard-library-link {
     display: flex;
     flex-direction: row;
     flex-wrap: nowrap;
+    width: 100%;
+    margin-inline: 0;
     padding-block: calc(10px + env(safe-area-inset-top)) 10px;
+    padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
+  }
+
+  .dashboard-header-murid.mobile-sticky-header {
+    padding-right: max(16px, env(safe-area-inset-right));
+  }
+
+  .dashboard-header-murid.mobile-sticky-header .dashboard-actions {
+    position: static;
   }
 
   .dashboard-header-guru.mobile-sticky-header > div:first-child {
@@ -4280,6 +4416,209 @@ button.wizard-library-link {
     min-height: 124px;
   }
 
+  /* Kartu mobile seperti mockup (calon v1.1.2): halaman dan judul
+     bagian rata di latar, hanya item yang berbentuk kartu. Kartu
+     pembungkus besar .wizard-main dan kartu bagian beranda murid
+     diratakan khusus HP agar tidak ada lagi kartu di dalam kartu;
+     desktop mempertahankan susunan panelnya. */
+  .mobile-shell .wizard-layout .wizard-main,
+  .mobile-shell .murid-app-shell .wizard-main {
+    border: 0;
+    border-radius: 0;
+    padding: 18px 0 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .mobile-shell .wizard-main-heading {
+    padding-bottom: 14px;
+    border-bottom: 0;
+  }
+
+  .mobile-shell .wizard-step-content {
+    padding-top: 18px;
+  }
+
+  .mobile-shell .murid-home-card {
+    margin-top: 30px;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .mobile-shell .murid-home-card:first-child {
+    margin-top: 0;
+  }
+
+  .mobile-shell .murid-home-card--kelas {
+    padding: 0;
+  }
+
+  .mobile-shell .wizard-step-panel,
+  .mobile-shell .selected-resource-panel,
+  .mobile-shell .material-archive,
+  .mobile-shell .assignment-history {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .mobile-shell .wizard-step-panel,
+  .mobile-shell .selected-resource-panel {
+    border: 0 !important;
+    border-radius: 0 !important;
+    margin-top: 24px !important;
+    padding: 0 !important;
+    background: transparent !important;
+  }
+
+  .mobile-shell .material-archive .content-list,
+  .mobile-shell .assignment-history .content-list {
+    padding: 0 0 12px;
+  }
+
+  .mobile-shell .guru-collapsible {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .mobile-shell .guru-collapsible summary {
+    padding-inline: 0;
+  }
+
+  .mobile-shell .guru-collapsible > form,
+  .mobile-shell .guru-collapsible > p {
+    margin-inline: 0;
+  }
+
+  .mobile-shell .content-card,
+  .mobile-shell .resource-row,
+  .mobile-shell .module-row,
+  .mobile-shell .material-hero {
+    border-radius: 22px;
+  }
+
+  .mobile-shell .content-card,
+  .mobile-shell .resource-row,
+  .mobile-shell .module-row {
+    box-shadow: 0 8px 24px rgba(16, 24, 40, 0.05);
+  }
+
+  .murid-tab-main .wizard-main-heading {
+    display: none;
+  }
+
+  .mockup-beranda {
+    display: grid;
+    gap: 16px;
+  }
+
+  .mockup-beranda + .murid-home-card,
+  .mockup-beranda ~ .murid-home-card {
+    display: none;
+  }
+
+  .mockup-continue-card {
+    display: grid;
+    gap: 8px;
+    border-radius: 24px;
+    padding: 20px;
+    background: linear-gradient(145deg, #102a56, #175cd3);
+    color: #ffffff;
+    box-shadow: 0 16px 36px rgba(16, 42, 86, 0.24);
+  }
+
+  .mockup-continue-label {
+    color: #fdb022;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .mockup-continue-card strong {
+    font-size: 21px;
+    line-height: 1.25;
+  }
+
+  .mockup-continue-card span,
+  .mockup-continue-card small {
+    color: rgba(255, 255, 255, 0.82);
+  }
+
+  .mockup-progress-track {
+    overflow: hidden;
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.24);
+  }
+
+  .mockup-progress-track span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: #f5a623;
+  }
+
+  .mockup-continue-button {
+    justify-self: start;
+    margin-top: 6px;
+    border-radius: 999px;
+    padding: 11px 18px;
+    background: #f5a623;
+    color: #102a56;
+    font-weight: 800;
+    text-decoration: none;
+  }
+
+  .mockup-section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 10px;
+  }
+
+  .mockup-section-head h3 {
+    margin: 0;
+    font-size: 18px;
+  }
+
+  .mockup-section-head span,
+  .mockup-section-head a {
+    color: var(--color-muted);
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .mockup-updated-note {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 12.5px;
+    text-align: center;
+  }
+
+  .mockup-tugas-list {
+    display: grid;
+  }
+
+  .mockup-tugas-list + .content-card,
+  .mockup-tugas-list + .assignment-card--locked,
+  .mockup-tugas-list ~ .assignment-pager {
+    display: none;
+  }
+
+  .murid-tab-main .mcard-recent-head,
+  .murid-tab-main .material-hero {
+    display: none;
+  }
+
+
   /* Fase 2 scroll snap: kartu materi terkini dan baris chip/tab
      berhenti rapi pada awal item berikutnya, dengan sedikit item
      berikutnya terlihat sebagai petunjuk geser. */
@@ -4287,7 +4626,8 @@ button.wizard-library-link {
     display: flex;
     gap: 12px;
     overflow-x: auto;
-    padding: 2px 2px 12px;
+    margin-right: -16px;
+    padding: 2px 16px 12px 2px;
     scroll-padding-inline: 2px;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
@@ -7325,5 +7665,1013 @@ button.password-toggle:active:not(:disabled) {
 
   button.password-toggle:active:not(:disabled) {
     transform: translateY(-50%);
+  }
+}
+
+/* Halaman Notifikasi dan Profil murid seperti mockup (calon v1.1.2). */
+.mockup-page-content {
+  padding-block: 20px 48px;
+}
+
+.notifikasi-page-panel {
+  display: grid;
+  gap: 16px;
+}
+
+.mockup-profile {
+  display: grid;
+  gap: 16px;
+}
+
+.mockup-profile-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border: 1px solid var(--color-border-soft);
+  border-radius: 24px;
+  padding: 20px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.mockup-profile-card img,
+.mockup-profile-avatar {
+  width: 72px;
+  height: 72px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.mockup-profile-avatar {
+  display: grid;
+  place-items: center;
+  background: #102a56;
+  color: #ffffff;
+  font-size: 30px;
+  font-weight: 800;
+}
+
+.mockup-profile-card div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.mockup-profile-card strong {
+  font-size: 20px;
+}
+
+.mockup-profile-card span,
+.mockup-profile-card small {
+  color: var(--color-muted);
+}
+
+.mockup-profile-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mockup-profile-stats article {
+  display: grid;
+  gap: 3px;
+  border: 1px solid var(--color-border-soft);
+  border-radius: 20px;
+  padding: 16px 10px;
+  background: var(--color-surface);
+  text-align: center;
+}
+
+.mockup-profile-stats strong {
+  color: #102a56;
+  font-size: 21px;
+}
+
+.mockup-profile-stats span {
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.mockup-profile-menu {
+  overflow: hidden;
+  border: 1px solid var(--color-border-soft);
+  border-radius: 24px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.mockup-profile-menu a,
+.mockup-profile-menu button {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--color-border-soft);
+  padding: 16px;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.mockup-profile-menu a:last-child,
+.mockup-profile-menu button:last-child {
+  border-bottom: 0;
+}
+
+.mockup-profile-menu span {
+  grid-row: span 2;
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--color-brand-50);
+  color: var(--color-brand-700);
+  font-size: 19px;
+}
+
+.mockup-profile-menu small {
+  color: var(--color-muted);
+}
+
+.mockup-profile-menu b {
+  grid-row: span 2;
+  color: var(--color-muted);
+  font-size: 24px;
+}
+
+/* Tema gelap mockup khusus HP ruang murid (calon v1.1.2). */
+@media (max-width: 760px) {
+  html:not([data-simak-murid-theme="light"]) body:has(html:not([data-simak-murid-theme="light"]) .murid-dark-mobile) {
+    background: #071426;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile {
+    --color-ink: #f8fafc;
+    --color-muted: #b8c7dc;
+    --color-border: #29466b;
+    --color-border-soft: #203a5d;
+    --color-surface: #10233f;
+    --color-surface-subtle: #0b1b31;
+    --color-brand-50: #12315c;
+    --color-success-surface: #073b2d;
+    --color-danger-surface: #4a1714;
+    min-height: 100dvh;
+    background: #071426;
+    color: #f8fafc;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .dashboard-header-murid.mobile-sticky-header {
+    background: rgba(7, 20, 38, 0.96);
+    border-bottom-color: #1d3556;
+    color: #f8fafc;
+    backdrop-filter: blur(14px);
+  }
+
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .brand,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile h1,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile h2,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile h3,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile strong {
+    color: #f8fafc;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile p,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile small,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .dashboard-subtitle,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .mockup-section-head span,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .mockup-updated-note {
+    color: #b8c7dc;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .content-card,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .mcard,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .material-hero,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .mockup-profile-card,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .mockup-profile-menu,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .notifikasi-page-panel,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .notifikasi-inbox-item,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .resource-row,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .module-row {
+    border-color: #24466f !important;
+    background: #10233f !important;
+    color: #f8fafc !important;
+    box-shadow: none !important;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .mcard-title,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .content-card h3,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .mockup-profile-menu strong {
+    color: #f8fafc !important;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .mcard-desc,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .mcard-meta,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .content-card p,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .mockup-profile-menu small {
+    color: #b8c7dc !important;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile input,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile textarea,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile select {
+    border-color: #29466b !important;
+    background: #0b1b31 !important;
+    color: #f8fafc !important;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile input::placeholder,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile textarea::placeholder {
+    color: #8298b5;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .button-secondary,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .mockup-sheet-secondary {
+    border-color: #29466b;
+    background: #10233f;
+    color: #f8fafc;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .murid-bottom-nav {
+    border-top-color: #1d3556;
+    background: rgba(7, 20, 38, 0.97);
+    color: #9fb3cc;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .murid-bottom-nav-item {
+    color: #9fb3cc;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .murid-bottom-nav-item.is-active {
+    color: #ffffff;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .mobile-bottom-sheet {
+    border: 1px solid #24466f;
+    background: #0d2039;
+    color: #f8fafc;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .mobile-bottom-sheet-handle span {
+    background: #486487;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .mobile-bottom-sheet .mobile-sheet-description,
+  html:not([data-simak-murid-theme="light"]) .mobile-bottom-sheet .mockup-sheet-flow,
+  html:not([data-simak-murid-theme="light"]) .mobile-bottom-sheet .mockup-sheet-info span,
+  html:not([data-simak-murid-theme="light"]) .mobile-bottom-sheet .mockup-sheet-info small {
+    color: #b8c7dc;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .mobile-bottom-sheet .mockup-sheet-info {
+    border-color: #24466f;
+    background: #102a4a;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .mobile-bottom-sheet .mockup-sheet-secondary {
+    border-color: #29466b;
+    background: #0d2039;
+    color: #f8fafc;
+  }
+
+  /* LKPD mode fokus satu soal seperti mockup. */
+  .lkpd-focus-header,
+  .lkpd-focus-progress,
+  .lkpd-focus-note {
+    display: none;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile.lkpd-page {
+    padding: calc(18px + env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)) !important;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile.lkpd-page .lkpd-desktop-head,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile.lkpd-page .lkpd-progress-bar,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile.lkpd-page .lkpd-chip-row {
+    display: none !important;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile.lkpd-page .lkpd-focus-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .lkpd-focus-back {
+    display: grid;
+    width: 54px;
+    height: 54px;
+    flex: 0 0 54px;
+    place-items: center;
+    border: 1px solid #29466b;
+    border-radius: 50%;
+    background: #10233f;
+    color: #f8fafc;
+    font-size: 25px;
+    text-decoration: none;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .lkpd-focus-heading {
+    min-width: 0;
+    flex: 1;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .lkpd-focus-heading h1 {
+    margin: 2px 0 4px;
+    font-size: 25px;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .lkpd-focus-heading p {
+    display: -webkit-box;
+    margin: 0;
+    overflow: hidden;
+    color: #b8c7dc;
+    line-height: 1.4;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .lkpd-save-pill {
+    flex: 0 0 auto;
+    border-radius: 999px;
+    padding: 9px 13px;
+    background: #073b2d;
+    color: #5ee0ae;
+    font-size: 13px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .lkpd-save-pill.is-dirty {
+    background: #4a2b08;
+    color: #fec84b;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile.lkpd-page .lkpd-focus-progress {
+    display: grid;
+    gap: 10px;
+    margin: 24px 0 18px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid #1d3556;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .lkpd-focus-progress-track {
+    height: 9px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #18345a;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .lkpd-focus-progress-track span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: #2e90fa;
+    transition: width 220ms ease-out;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .lkpd-focus-progress-labels {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    color: #dbe7f5;
+    font-weight: 750;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile.lkpd-page .lkpd-question-card,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile.lkpd-page .lkpd-review-card {
+    border: 1px solid #24466f !important;
+    border-radius: 28px !important;
+    padding: 24px 20px !important;
+    background: #10233f !important;
+    color: #f8fafc !important;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile.lkpd-page .lkpd-card-title {
+    color: #f5b544 !important;
+    font-size: 15px !important;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile.lkpd-page .lkpd-prompt {
+    color: #f8fafc;
+    font-size: 27px;
+    font-weight: 800;
+    line-height: 1.35;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile.lkpd-page .lkpd-options {
+    display: grid;
+    gap: 14px;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile.lkpd-page .lkpd-option {
+    display: flex;
+    min-height: 72px;
+    align-items: center;
+    gap: 16px;
+    border: 1px solid #29466b;
+    border-radius: 20px;
+    padding: 12px 16px;
+    background: #0b1b31;
+    color: #f8fafc;
+    font-size: 21px;
+    font-weight: 750;
+    cursor: pointer;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile.lkpd-page .lkpd-option:has(input:checked) {
+    border-color: #2e90fa;
+    background: #12315c;
+    box-shadow: 0 0 0 2px rgba(46, 144, 250, 0.25);
+  }
+
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile.lkpd-page .lkpd-option input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .lkpd-option-letter {
+    display: grid;
+    width: 48px;
+    height: 48px;
+    flex: 0 0 48px;
+    place-items: center;
+    border: 1px solid #29466b;
+    border-radius: 14px;
+    background: #102a4a;
+    font-size: 18px;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile.lkpd-page .lkpd-focus-note {
+    display: block;
+    margin: 22px 2px 0;
+    color: #b8c7dc;
+    line-height: 1.6;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile.lkpd-page .lkpd-focus-nav {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    display: grid;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.35fr);
+    gap: 14px;
+    margin: 24px -18px -24px;
+    border-top: 1px solid #1d3556;
+    padding: 16px max(18px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+    background: rgba(7, 20, 38, 0.97);
+  }
+
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile.lkpd-page .lkpd-focus-nav button {
+    min-height: 62px;
+    border: 1px solid #29466b !important;
+    border-radius: 18px !important;
+    background: #10233f !important;
+    color: #f8fafc !important;
+    font-size: 17px;
+    font-weight: 800;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile.lkpd-page .lkpd-focus-nav button:last-child {
+    border-color: #175cd3 !important;
+    background: #175cd3 !important;
+  }
+
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile.lkpd-page .lkpd-focus-nav button:disabled {
+    opacity: 0.45;
+  }
+}
+
+/* Kontras tema gelap + pilihan tema terang HP murid. */
+@media (max-width: 760px) {
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile {
+    --color-muted: #c3d3e8;
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile a { color: #84caff; }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile label,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile legend,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile li,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile td,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile th { color: #e6eef8; }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile section,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile article,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile form {
+    border-color: #29466b !important;
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile [style*="background: rgb(255, 255, 255)"],
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile [style*="background:#ffffff"],
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile [style*="background: #ffffff"],
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile [style*="background: rgb(245, 243, 255)"],
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile [style*="background: #f5f3ff"],
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile [style*="background: rgb(249, 250, 251)"],
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile [style*="background: #f9fafb"] {
+    background: #10233f !important;
+    color: #f8fafc !important;
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile [style*="color: rgb(102, 112, 133)"],
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile [style*="color: #667085"],
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile [style*="color: rgb(71, 84, 103)"],
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile [style*="color: #475467"],
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile [style*="color: rgb(52, 64, 84)"],
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile [style*="color: #344054"],
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile [style*="color: rgb(29, 41, 57)"],
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile [style*="color: #1d2939"] {
+    color: #c3d3e8 !important;
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile [style*="color: rgb(23, 92, 211)"],
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile [style*="color: #175cd3"],
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile [style*="color: rgb(105, 65, 198)"],
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile [style*="color: #6941c6"] {
+    color: #84caff !important;
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile button:disabled,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .button:disabled {
+    color: #b8c7dc !important;
+    opacity: 0.72;
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .member-chip,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .notifikasi-inbox-item.is-unread,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .dashboard-alert {
+    border-color: #29466b !important;
+    background: #12315c !important;
+    color: #f8fafc !important;
+  }
+  html:not([data-simak-murid-theme="light"]) .confirm-panel,
+  html:not([data-simak-murid-theme="light"]) .modal-panel {
+    border-color: #29466b;
+    background: #10233f;
+    color: #f8fafc;
+  }
+  html:not([data-simak-murid-theme="light"]) .confirm-message,
+  html:not([data-simak-murid-theme="light"]) .modal-panel p { color: #c3d3e8; }
+
+  .mockup-theme-card {
+    display: grid;
+    gap: 14px;
+    border: 1px solid var(--color-border-soft);
+    border-radius: 22px;
+    padding: 18px;
+    background: var(--color-surface);
+  }
+  .mockup-theme-card strong { display: block; font-size: 17px; }
+  .mockup-theme-card span { color: var(--color-muted); font-size: 14px; }
+  .mockup-theme-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .mockup-theme-options button {
+    min-height: 52px;
+    border: 1px solid var(--color-border);
+    border-radius: 16px;
+    background: var(--color-surface-subtle);
+    color: var(--color-ink);
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .mockup-theme-options button.is-active {
+    border-color: #175cd3;
+    background: #175cd3;
+    color: #ffffff;
+  }
+  html:not([data-simak-murid-theme="light"]) .mockup-theme-card {
+    border-color: #24466f;
+    background: #10233f;
+    color: #f8fafc;
+  }
+  html:not([data-simak-murid-theme="light"]) .mockup-theme-card span { color: #c3d3e8; }
+  html:not([data-simak-murid-theme="light"]) .mockup-theme-options button {
+    border-color: #29466b;
+    background: #0b1b31;
+    color: #f8fafc;
+  }
+  html:not([data-simak-murid-theme="light"]) .mockup-theme-options button.is-active {
+    border-color: #2e90fa;
+    background: #175cd3;
+    color: #ffffff;
+  }
+
+  /* Tema terang: susunan mockup sama, palet terang. */
+  html[data-simak-murid-theme="light"] body:has(.murid-dark-mobile) { background: #f8f9fc; }
+  html[data-simak-murid-theme="light"] .murid-dark-mobile { background: #f8f9fc; color: #101828; }
+  html[data-simak-murid-theme="light"] .murid-dark-mobile.lkpd-page {
+    padding: calc(18px + env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)) !important;
+  }
+  html[data-simak-murid-theme="light"] .murid-dark-mobile.lkpd-page .lkpd-desktop-head,
+  html[data-simak-murid-theme="light"] .murid-dark-mobile.lkpd-page .lkpd-progress-bar,
+  html[data-simak-murid-theme="light"] .murid-dark-mobile.lkpd-page .lkpd-chip-row { display: none !important; }
+  html[data-simak-murid-theme="light"] .murid-dark-mobile.lkpd-page .lkpd-focus-header { display: flex; align-items: flex-start; gap: 14px; }
+  html[data-simak-murid-theme="light"] .lkpd-focus-back {
+    display: grid; width: 54px; height: 54px; flex: 0 0 54px; place-items: center;
+    border: 1px solid #d0d5dd; border-radius: 50%; background: #ffffff; color: #101828;
+    font-size: 25px; text-decoration: none;
+  }
+  html[data-simak-murid-theme="light"] .lkpd-focus-heading { min-width: 0; flex: 1; }
+  html[data-simak-murid-theme="light"] .lkpd-focus-heading h1 { margin: 2px 0 4px; font-size: 25px; line-height: 1.2; }
+  html[data-simak-murid-theme="light"] .lkpd-focus-heading p {
+    display: -webkit-box; margin: 0; overflow: hidden; color: #475467; line-height: 1.4;
+    -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  }
+  html[data-simak-murid-theme="light"] .lkpd-save-pill {
+    flex: 0 0 auto; border-radius: 999px; padding: 9px 13px; background: #ecfdf3;
+    color: #027a48; font-size: 13px; font-weight: 800; white-space: nowrap;
+  }
+  html[data-simak-murid-theme="light"] .lkpd-save-pill.is-dirty { background: #fffaeb; color: #b54708; }
+  html[data-simak-murid-theme="light"] .murid-dark-mobile.lkpd-page .lkpd-focus-progress {
+    display: grid; gap: 10px; margin: 24px 0 18px; padding-bottom: 18px; border-bottom: 1px solid #eaecf0;
+  }
+  html[data-simak-murid-theme="light"] .lkpd-focus-progress-track { height: 9px; overflow: hidden; border-radius: 999px; background: #eaecf0; }
+  html[data-simak-murid-theme="light"] .lkpd-focus-progress-track span { display: block; height: 100%; border-radius: inherit; background: #175cd3; }
+  html[data-simak-murid-theme="light"] .lkpd-focus-progress-labels { display: flex; justify-content: space-between; gap: 16px; font-weight: 750; }
+  html[data-simak-murid-theme="light"] .murid-dark-mobile.lkpd-page .lkpd-question-card,
+  html[data-simak-murid-theme="light"] .murid-dark-mobile.lkpd-page .lkpd-review-card {
+    border: 1px solid #eaecf0 !important; border-radius: 28px !important; padding: 24px 20px !important; background: #ffffff !important;
+  }
+  html[data-simak-murid-theme="light"] .murid-dark-mobile.lkpd-page .lkpd-card-title {
+    color: #b54708 !important; font-size: 15px !important; letter-spacing: 0.06em; text-transform: uppercase;
+  }
+  html[data-simak-murid-theme="light"] .murid-dark-mobile.lkpd-page .lkpd-prompt { font-size: 27px; font-weight: 800; line-height: 1.35; }
+  html[data-simak-murid-theme="light"] .murid-dark-mobile.lkpd-page .lkpd-options { display: grid; gap: 14px; }
+  html[data-simak-murid-theme="light"] .murid-dark-mobile.lkpd-page .lkpd-option {
+    display: flex; min-height: 72px; align-items: center; gap: 16px; border: 1px solid #d0d5dd;
+    border-radius: 20px; padding: 12px 16px; background: #ffffff; font-size: 21px; font-weight: 750; cursor: pointer;
+  }
+  html[data-simak-murid-theme="light"] .murid-dark-mobile.lkpd-page .lkpd-option:has(input:checked) {
+    border-color: #175cd3; background: #eff8ff; box-shadow: 0 0 0 2px rgba(23, 92, 211, 0.18);
+  }
+  html[data-simak-murid-theme="light"] .murid-dark-mobile.lkpd-page .lkpd-option input { position: absolute; opacity: 0; pointer-events: none; }
+  html[data-simak-murid-theme="light"] .lkpd-option-letter {
+    display: grid; width: 48px; height: 48px; flex: 0 0 48px; place-items: center;
+    border: 1px solid #d0d5dd; border-radius: 14px; background: #f8f9fc; font-size: 18px;
+  }
+  html[data-simak-murid-theme="light"] .murid-dark-mobile.lkpd-page .lkpd-focus-note { display: block; margin: 22px 2px 0; color: #475467; line-height: 1.6; }
+  html[data-simak-murid-theme="light"] .murid-dark-mobile.lkpd-page .lkpd-focus-nav {
+    position: sticky; bottom: 0; z-index: 20; display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.35fr);
+    gap: 14px; margin: 24px -18px -24px; border-top: 1px solid #eaecf0;
+    padding: 16px max(18px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+    background: rgba(248, 249, 252, 0.97);
+  }
+  html[data-simak-murid-theme="light"] .murid-dark-mobile.lkpd-page .lkpd-focus-nav button {
+    min-height: 62px; border: 1px solid #d0d5dd !important; border-radius: 18px !important;
+    background: #ffffff !important; color: #101828 !important; font-size: 17px; font-weight: 800;
+  }
+  html[data-simak-murid-theme="light"] .murid-dark-mobile.lkpd-page .lkpd-focus-nav button:last-child {
+    border-color: #175cd3 !important; background: #175cd3 !important; color: #ffffff !important;
+  }
+}
+
+/* Pengaturan Profil dan tombol tema header seperti mockup. */
+.murid-theme-header-button {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
+  place-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: 20px;
+  cursor: pointer;
+}
+.mockup-settings { display: grid; gap: 14px; }
+.mockup-settings h2 { margin: 8px 0 0; font-size: 24px; letter-spacing: -0.02em; }
+.mockup-settings-card { border-radius: 26px; }
+.mockup-settings-row {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px 14px;
+  border-bottom: 1px solid var(--color-border-soft);
+  padding: 18px 16px;
+}
+.mockup-settings-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--color-brand-50);
+  color: var(--color-brand-700);
+  font-size: 21px;
+  font-weight: 800;
+}
+.mockup-settings-copy { display: grid; gap: 2px; min-width: 0; }
+.mockup-settings-copy strong { font-size: 17px; }
+.mockup-settings-copy small { color: var(--color-muted); line-height: 1.45; }
+.mockup-theme-row .mockup-theme-options { grid-column: 1 / -1; }
+.mockup-profile-menu a,
+.mockup-profile-menu > button { min-height: 78px; padding: 16px; }
+.mockup-profile-menu a strong,
+.mockup-profile-menu > button strong { font-size: 17px; }
+
+@media (max-width: 760px) {
+  .dashboard-header-murid.mobile-sticky-header .murid-theme-header-button {
+    margin-left: auto;
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-theme-header-button {
+    border-color: #29466b;
+    background: #10233f;
+    color: #f8fafc;
+  }
+  html:not([data-simak-murid-theme="light"]) .mockup-settings h2 { color: #f8fafc; }
+  html:not([data-simak-murid-theme="light"]) .mockup-settings-row { border-bottom-color: #203a5d; }
+  html:not([data-simak-murid-theme="light"]) .mockup-settings-icon { background: #12315c; color: #84caff; }
+  html:not([data-simak-murid-theme="light"]) .mockup-settings-copy small { color: #c3d3e8; }
+}
+
+/* Perbaikan grid Pengaturan: ikon, judul, keterangan, chevron tidak bertumpuk. */
+.mockup-profile-menu > a,
+.mockup-profile-menu > button {
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "icon title chevron"
+    "icon description chevron";
+  column-gap: 14px;
+  row-gap: 2px;
+}
+.mockup-profile-menu > a > span,
+.mockup-profile-menu > button > span { grid-area: icon; }
+.mockup-profile-menu > a > strong,
+.mockup-profile-menu > button > strong { grid-area: title; align-self: end; }
+.mockup-profile-menu > a > small,
+.mockup-profile-menu > button > small { grid-area: description; align-self: start; }
+.mockup-profile-menu > a > b,
+.mockup-profile-menu > button > b { grid-area: chevron; align-self: center; }
+.mockup-theme-row .mockup-settings-copy,
+.mockup-theme-row .mockup-theme-options {
+  width: auto;
+  height: auto;
+  background: transparent;
+  color: inherit;
+}
+.mockup-theme-row .mockup-theme-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  border-radius: 0;
+  font-size: inherit;
+}
+.mockup-theme-row .mockup-theme-options button {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  padding: 10px 14px;
+  background: var(--color-surface-subtle);
+  color: var(--color-ink);
+  font-weight: 800;
+}
+.mockup-theme-row .mockup-theme-options button.is-active {
+  border-color: #175cd3;
+  background: #175cd3;
+  color: #ffffff;
+}
+@media (max-width: 760px) {
+  html:not([data-simak-murid-theme="light"]) .mockup-theme-row .mockup-theme-options button {
+    border-color: #29466b;
+    background: #0b1b31;
+    color: #f8fafc;
+  }
+  html:not([data-simak-murid-theme="light"]) .mockup-theme-row .mockup-theme-options button.is-active {
+    border-color: #2e90fa;
+    background: #175cd3;
+    color: #ffffff;
+  }
+}
+
+/* Palet teks mode gelap seperti mockup: putih, abu terang, amber. */
+@media (max-width: 760px) {
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile {
+    --color-ink: #f8fafc;
+    --color-muted: #c9d6e8;
+    --color-brand-700: #ffd166;
+    --color-brand-600: #ffd166;
+    --color-brand-500: #ffca4d;
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile a,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .content-action,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .mockup-section-head a,
+  html:not([data-simak-murid-theme="light"]) .mobile-bottom-sheet a {
+    color: #ffd166 !important;
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .assign-step-next,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .material-turn-badge {
+    border: 1px solid rgba(255, 209, 102, 0.45);
+    background: rgba(255, 193, 7, 0.16) !important;
+    color: #ffe08a !important;
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .material-atp-badge,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .group-mode-badge,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .assignment-locked-badge,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .share-status-badge,
+  html:not([data-simak-murid-theme="light"]) .mobile-bottom-sheet .mockup-sheet-pill {
+    border: 1px solid #35557f;
+    background: #17345c !important;
+    color: #eef4ff !important;
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .material-done-badge,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .assign-step.is-done {
+    color: #d7e3f2 !important;
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .assign-step.is-next {
+    color: #ffffff !important;
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile [style*="color: rgb(23, 92, 211)"],
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile [style*="color: #175cd3"],
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile [style*="color: rgb(105, 65, 198)"],
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile [style*="color: #6941c6"],
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile [style*="color: rgb(46, 144, 250)"],
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile [style*="color: #2e90fa"] {
+    color: #ffd166 !important;
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .mobile-bottom-nav a,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .mobile-bottom-nav button {
+    color: #b9c9dd !important;
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .mobile-bottom-nav .is-active {
+    color: #ffffff !important;
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile input::placeholder,
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile textarea::placeholder {
+    color: #a9bdd3 !important;
+    opacity: 1;
+  }
+}
+
+/* Banner dan tinjauan LKPD mode gelap tetap terbaca. */
+@media (max-width: 760px) {
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .lkpd-integrity-notice {
+    border-color: rgba(255, 209, 102, 0.55) !important;
+    background: #2a2110 !important;
+    color: #fff7e0 !important;
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .lkpd-integrity-notice p {
+    color: #fff1c2 !important;
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .lkpd-material-banner {
+    border: 1px solid #35557f;
+    background: #10233f !important;
+    color: #f8fafc !important;
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .lkpd-material-banner p {
+    color: #e6eef8 !important;
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .lkpd-material-banner a {
+    background: #175cd3 !important;
+    color: #ffffff !important;
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .lkpd-material-banner button {
+    border-color: #35557f !important;
+    background: #0b1b31 !important;
+    color: #f8fafc !important;
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .lkpd-review-row {
+    border-color: #29466b !important;
+    background: #0b1b31 !important;
+    color: #f8fafc !important;
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .lkpd-review-ordinal {
+    color: #ffd166 !important;
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .lkpd-review-prompt {
+    color: #e6eef8 !important;
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .lkpd-review-chip.is-done {
+    border-color: rgba(83, 225, 164, 0.5) !important;
+    background: rgba(18, 183, 106, 0.16) !important;
+    color: #7df0b2 !important;
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .lkpd-review-chip.is-todo {
+    border-color: rgba(255, 209, 102, 0.5) !important;
+    background: rgba(255, 193, 7, 0.14) !important;
+    color: #ffe08a !important;
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile.lkpd-page .lkpd-focus-nav {
+    border-top-color: #203a5d !important;
+    background: rgba(7, 20, 38, 0.98) !important;
+  }
+}
+
+/* Skala teks LKPD HP selaras dan tidak terlalu besar. */
+@media (max-width: 760px) {
+  .murid-dark-mobile.lkpd-page .lkpd-focus-heading h1 {
+    font-size: 22px !important;
+    line-height: 1.25 !important;
+  }
+  .murid-dark-mobile.lkpd-page .lkpd-focus-heading p {
+    font-size: 15px !important;
+    line-height: 1.45 !important;
+  }
+  .murid-dark-mobile.lkpd-page .lkpd-prompt,
+  .murid-dark-mobile.lkpd-page .lkpd-prompt p,
+  .murid-dark-mobile.lkpd-page .lkpd-prompt li {
+    font-size: 20px !important;
+    font-weight: 750 !important;
+    line-height: 1.5 !important;
+    letter-spacing: -0.01em;
+    text-align: left !important;
+    word-spacing: normal !important;
+  }
+  .murid-dark-mobile.lkpd-page .lkpd-option {
+    min-height: 64px !important;
+    font-size: 17px !important;
+    line-height: 1.45 !important;
+  }
+  .murid-dark-mobile.lkpd-page input,
+  .murid-dark-mobile.lkpd-page textarea,
+  .murid-dark-mobile.lkpd-page select {
+    font-size: 16px !important;
+    line-height: 1.5 !important;
+  }
+  .murid-dark-mobile.lkpd-page .lkpd-card-title {
+    font-size: 14px !important;
+  }
+}
+
+/* Stepper penugasan mode gelap tetap terbaca. */
+@media (max-width: 760px) {
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .assignment-step {
+    border-color: #29466b !important;
+    background: #10233f !important;
+    color: #f8fafc !important;
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .assignment-step.is-active {
+    border-color: rgba(255, 209, 102, 0.65) !important;
+    background: #17345c !important;
+    color: #ffffff !important;
+    box-shadow: 0 0 0 2px rgba(255, 209, 102, 0.16);
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .assignment-step-copy strong {
+    color: #ffffff !important;
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .assignment-step-copy small {
+    color: #c9d6e8 !important;
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .assignment-step-number {
+    background: #e6eef8 !important;
+    color: #10233f !important;
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .assignment-step.is-active .assignment-step-number {
+    background: #ffd166 !important;
+    color: #3a2a00 !important;
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .assignment-step.is-complete .assignment-step-number {
+    background: #12b76a !important;
+    color: #ffffff !important;
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .assignment-flow-panel {
+    border-color: #29466b !important;
+    background: #10233f !important;
+    color: #f8fafc !important;
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .assignment-flow-kicker {
+    color: #ffd166 !important;
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .assignment-flow-secondary {
+    border-color: #35557f !important;
+    background: #0b1b31 !important;
+    color: #f8fafc !important;
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .assignment-flow-primary {
+    background: #175cd3 !important;
+    color: #ffffff !important;
+  }
+}
+
+/* Notifikasi mode gelap: waktu amber dan tombol utama kontras. */
+@media (max-width: 760px) {
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .notifikasi-inbox-time {
+    color: #ffd166 !important;
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .notifikasi-undo button {
+    color: #ffd166 !important;
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .notifikasi-actions .button {
+    border-color: #ffd166 !important;
+    background: #ffd166 !important;
+    color: #231900 !important;
+    font-weight: 850;
+    opacity: 1;
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .notifikasi-actions .button-secondary {
+    border-color: #35557f !important;
+    background: #0b1b31 !important;
+    color: #f8fafc !important;
+  }
+  html:not([data-simak-murid-theme="light"]) .murid-dark-mobile .notifikasi-actions .button:disabled {
+    color: #231900 !important;
+    opacity: 0.82;
   }
 }

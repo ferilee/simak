@@ -20,7 +20,7 @@ import {
 
 type BusyAction = "enable" | "disable" | "test" | null;
 
-export function NotificationSettings() {
+export function NotificationSettings({ variant = "modal" }: { variant?: "modal" | "page" }) {
   const [open, setOpen] = useState(false);
   const [serverStatus, setServerStatus] = useState<NotificationServerStatus | null>(null);
   const [permission, setPermission] = useState<NotificationPermission | "unsupported">("unsupported");
@@ -169,6 +169,102 @@ export function NotificationSettings() {
   const permissionDenied = permission === "denied";
   const unsupported = permission === "unsupported" && !iosNeedsInstall;
 
+  const content = (
+    <>
+      <div className="notifikasi-steps">
+        <section className="notifikasi-step">
+          <span className={`notifikasi-step-number ${permissionGranted ? "is-done" : ""}`}>{permissionGranted ? "✓" : "1"}</span>
+          <div>
+            <h3>Izinkan Notifikasi Browser</h3>
+            <p>Aktifkan izin notifikasi di browser Anda agar dapat menerima pemberitahuan penting.</p>
+            {permissionGranted ? <p className="notifikasi-success">✓ Notifikasi browser diizinkan!</p> : null}
+            {permissionDenied ? (
+              <p className="notifikasi-warning">
+                Izin notifikasi sedang ditolak. Ubah izin situs SIMAK menjadi “Izinkan” di pengaturan browser/perangkat, lalu kembali ke sini.
+              </p>
+            ) : null}
+          </div>
+        </section>
+
+        <section className="notifikasi-step">
+          <span className={`notifikasi-step-number ${subscribed ? "is-done" : ""}`}>{subscribed ? "✓" : "2"}</span>
+          <div>
+            <h3>Daftarkan Perangkat Ini</h3>
+            <p>Daftarkan perangkat ini untuk menerima pemberitahuan penugasan dan tenggat, bahkan saat SIMAK ditutup.</p>
+            {subscribed ? <p className="notifikasi-success">✓ Perangkat berhasil terdaftar!</p> : null}
+          </div>
+        </section>
+      </div>
+
+      {iosNeedsInstall ? (
+        <div className="notifikasi-note">
+          <strong>Khusus iPhone/iPad:</strong> buka SIMAK di Safari, pilih <strong>Bagikan → Tambahkan ke Layar Utama</strong>, lalu buka ikon SIMAK dari Layar Utama dan aktifkan notifikasi dari sana.
+        </div>
+      ) : null}
+      {unsupported ? (
+        <div className="notifikasi-note">Browser ini belum mendukung notifikasi SIMAK. Coba Chrome, Edge, Firefox, atau Safari versi terbaru.</div>
+      ) : null}
+      {serverStatus && !serverStatus.enabled ? (
+        <div className="notifikasi-note">Notifikasi belum diaktifkan pengelola SIMAK. Tombol ini akan berfungsi setelah konfigurasi server dilengkapi.</div>
+      ) : null}
+      {message ? <p className="notifikasi-message" role="status">{message}</p> : null}
+
+      <section className="notifikasi-inbox" aria-label="Pemberitahuan terakhir">
+        <div className="notifikasi-inbox-head">
+          <h3>Pemberitahuan terakhir</h3>
+          {unreadCount > 0 ? <span>{unreadCount} belum dibaca</span> : null}
+        </div>
+        {dismissedItem ? (
+          <div className="notifikasi-undo" role="status">
+            <span>Pemberitahuan disembunyikan.</span>
+            <button type="button" onClick={() => void restoreDismissedItem()}>Urungkan</button>
+          </div>
+        ) : null}
+        {inboxItems.length === 0 ? (
+          <p className="notifikasi-inbox-empty">Belum ada pemberitahuan. Penugasan dan pengingat tenggat akan tersimpan di sini.</p>
+        ) : (
+          <div className="notifikasi-inbox-list">
+            {inboxItems.map((item) => (
+              <NotificationInboxRow
+                key={item.id}
+                item={item}
+                onOpen={() => void openInboxItem(item)}
+                onDismiss={() => void dismissInboxItem(item)}
+              />
+            ))}
+          </div>
+        )}
+        <p className="notifikasi-inbox-hint">Geser pemberitahuan ke kiri untuk menyembunyikannya.</p>
+      </section>
+
+      <div className="notifikasi-actions">
+        {!subscribed ? (
+          <button
+            type="button"
+            className="button"
+            disabled={busy !== null || permissionDenied || unsupported || !serverStatus?.enabled}
+            onClick={() => void enable()}
+          >
+            {busy === "enable" ? "Mengaktifkan…" : "Aktifkan notifikasi"}
+          </button>
+        ) : (
+          <>
+            <button type="button" className="button" disabled={busy !== null} onClick={() => void test()}>
+              {busy === "test" ? "Mengirim…" : "Kirim notifikasi uji"}
+            </button>
+            <button type="button" className="button button-secondary" disabled={busy !== null} onClick={() => void disable()}>
+              {busy === "disable" ? "Menonaktifkan…" : "Nonaktifkan di perangkat ini"}
+            </button>
+          </>
+        )}
+      </div>
+    </>
+  );
+
+  if (variant === "page") {
+    return <section className="notifikasi-page-panel" aria-label="Notifikasi SIMAK">{content}</section>;
+  }
+
   return (
     <>
       <button
@@ -205,93 +301,7 @@ export function NotificationSettings() {
           </>
         )}
       >
-        <div className="notifikasi-steps">
-          <section className="notifikasi-step">
-            <span className={`notifikasi-step-number ${permissionGranted ? "is-done" : ""}`}>{permissionGranted ? "✓" : "1"}</span>
-            <div>
-              <h3>Izinkan Notifikasi Browser</h3>
-              <p>Aktifkan izin notifikasi di browser Anda agar dapat menerima pemberitahuan penting.</p>
-              {permissionGranted ? <p className="notifikasi-success">✓ Notifikasi browser diizinkan!</p> : null}
-              {permissionDenied ? (
-                <p className="notifikasi-warning">
-                  Izin notifikasi sedang ditolak. Ubah izin situs SIMAK menjadi “Izinkan” di pengaturan browser/perangkat, lalu kembali ke sini.
-                </p>
-              ) : null}
-            </div>
-          </section>
-
-          <section className="notifikasi-step">
-            <span className={`notifikasi-step-number ${subscribed ? "is-done" : ""}`}>{subscribed ? "✓" : "2"}</span>
-            <div>
-              <h3>Daftarkan Perangkat Ini</h3>
-              <p>Daftarkan perangkat ini untuk menerima pemberitahuan penugasan dan tenggat, bahkan saat SIMAK ditutup.</p>
-              {subscribed ? <p className="notifikasi-success">✓ Perangkat berhasil terdaftar!</p> : null}
-            </div>
-          </section>
-        </div>
-
-        {iosNeedsInstall ? (
-          <div className="notifikasi-note">
-            <strong>Khusus iPhone/iPad:</strong> buka SIMAK di Safari, pilih <strong>Bagikan → Tambahkan ke Layar Utama</strong>, lalu buka ikon SIMAK dari Layar Utama dan aktifkan notifikasi dari sana.
-          </div>
-        ) : null}
-        {unsupported ? (
-          <div className="notifikasi-note">Browser ini belum mendukung notifikasi SIMAK. Coba Chrome, Edge, Firefox, atau Safari versi terbaru.</div>
-        ) : null}
-        {serverStatus && !serverStatus.enabled ? (
-          <div className="notifikasi-note">Notifikasi belum diaktifkan pengelola SIMAK. Tombol ini akan berfungsi setelah konfigurasi server dilengkapi.</div>
-        ) : null}
-        {message ? <p className="notifikasi-message" role="status">{message}</p> : null}
-
-        <section className="notifikasi-inbox" aria-label="Pemberitahuan terakhir">
-          <div className="notifikasi-inbox-head">
-            <h3>Pemberitahuan terakhir</h3>
-            {unreadCount > 0 ? <span>{unreadCount} belum dibaca</span> : null}
-          </div>
-          {dismissedItem ? (
-            <div className="notifikasi-undo" role="status">
-              <span>Pemberitahuan disembunyikan.</span>
-              <button type="button" onClick={() => void restoreDismissedItem()}>Urungkan</button>
-            </div>
-          ) : null}
-          {inboxItems.length === 0 ? (
-            <p className="notifikasi-inbox-empty">Belum ada pemberitahuan. Penugasan dan pengingat tenggat akan tersimpan di sini.</p>
-          ) : (
-            <div className="notifikasi-inbox-list">
-              {inboxItems.map((item) => (
-                <NotificationInboxRow
-                  key={item.id}
-                  item={item}
-                  onOpen={() => void openInboxItem(item)}
-                  onDismiss={() => void dismissInboxItem(item)}
-                />
-              ))}
-            </div>
-          )}
-          <p className="notifikasi-inbox-hint">Geser pemberitahuan ke kiri untuk menyembunyikannya.</p>
-        </section>
-
-        <div className="notifikasi-actions">
-          {!subscribed ? (
-            <button
-              type="button"
-              className="button"
-              disabled={busy !== null || permissionDenied || unsupported || !serverStatus?.enabled}
-              onClick={() => void enable()}
-            >
-              {busy === "enable" ? "Mengaktifkan…" : "Aktifkan notifikasi"}
-            </button>
-          ) : (
-            <>
-              <button type="button" className="button" disabled={busy !== null} onClick={() => void test()}>
-                {busy === "test" ? "Mengirim…" : "Kirim notifikasi uji"}
-              </button>
-              <button type="button" className="button button-secondary" disabled={busy !== null} onClick={() => void disable()}>
-                {busy === "disable" ? "Menonaktifkan…" : "Nonaktifkan di perangkat ini"}
-              </button>
-            </>
-          )}
-        </div>
+        {content}
       </Modal>
     </>
   );

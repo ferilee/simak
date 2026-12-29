@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 // Modal bersama ruang guru (Tahap 1): satu rangka lapisan untuk formulir
 // edit yang terbatas — edit penugasan dan metadata materi/LKPD. Gaya
@@ -66,7 +67,10 @@ export function Modal({
 
   if (!open) return null;
 
-  return (
+  // Portal ke body wajib: modal dapat dipicu dari header sticky, dan
+  // tanpa portal seluruh modal terjebak dalam konteks tumpukan header
+  // sehingga kartu halaman berikutnya dapat menutup isi modal.
+  return createPortal(
     <div className="modal-overlay" onClick={onClose}>
       <div
         className="modal-panel"
@@ -90,6 +94,7 @@ export function Modal({
         <div className="modal-body">{children}</div>
         {footer ? <div className="modal-footer">{footer}</div> : null}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

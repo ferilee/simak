@@ -65,7 +65,7 @@ const css = read("../app/globals.css");
     guru.includes('className={`wizard-library-link${guruView === "perpustakaan" ? " is-active" : ""}`}')
     && guru.includes('aria-current={guruView === "perpustakaan" ? "page" : undefined}'));
   check("step buttons return to the langkah view and only highlight there",
-    guru.includes('onClick={() => { setGuruView("langkah"); setGuruStep(index); }}')
+    guru.includes('setGuruView("langkah"); setGuruStep(index);')
     && guru.includes('langkahTampil && guruStep === index ? "is-active" : ""'));
   check("button reset + active styles exist for the link-turned-button",
     css.includes("button.wizard-library-link") && css.includes(".wizard-library-link.is-active"));

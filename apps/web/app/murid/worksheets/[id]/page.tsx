@@ -1144,7 +1144,6 @@ export default function WorksheetPage() {
           </div>
         </div>
       ) : null}
-      <MuridBottomNav active="penugasan" />
     </main>
   );
 }

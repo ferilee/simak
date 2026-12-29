@@ -22,6 +22,7 @@ import { disablePushNotificationsForLogout } from "../../lib/notifications";
 import { Modal } from "../../components/Modal";
 import { InstructionText } from "../../components/InstructionText";
 import { MuridBottomNav, type MuridTab } from "../../components/MuridBottomNav";
+import { DashboardSkeleton, MobileScrollMemory } from "../../components/MobileShell";
 
 type ClassSummary = {
   id: number;
@@ -423,11 +424,11 @@ export default function MuridPage() {
     }
   }
 
-  if (loading) return <main className="dashboard-shell container"><p>Memuat ruang murid...</p></main>;
+  if (loading) return <DashboardSkeleton label="Memuat ruang murid..." />;
 
   return (
-    <main className="dashboard-shell">
-      <header className="dashboard-header dashboard-header-murid container">
+    <main className="dashboard-shell mobile-shell">
+      <header className="dashboard-header dashboard-header-murid mobile-sticky-header container">
         <div>
           <Link className="brand" href="/" aria-label="SIMAK beranda">
             <span className="brand-mark" aria-hidden="true">S</span>
@@ -1002,7 +1003,11 @@ export default function MuridPage() {
       <Suspense fallback={null}>
         <MuridTabUrlSync onSync={setActiveTab} />
       </Suspense>
-      <MuridBottomNav active={activeTab} hasNewGrades={hasNewGrades} />
+      <MobileScrollMemory storageKey={`murid:${activeTab}`} />
+      <MuridBottomNav active={activeTab}
+        hasNewGrades={hasNewGrades}
+        assignmentCount={data.assignments.filter((assignment) => !assignment.completed && !assignment.locked && ["belum", "draf", "terlambat"].includes(assignment.progress)).length}
+      />
     </main>
   );
 }

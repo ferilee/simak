@@ -72,6 +72,7 @@ import { KurikulumPanel } from "../../components/KurikulumPanel";
 import { JurnalGuruPanel } from "../../components/JurnalGuruPanel";
 import { StudentNameBadge } from "../../components/StudentNameBadge";
 import { GuruMobileMenu } from "../../components/GuruMobileMenu";
+import { DashboardSkeleton, MobileKeyboardGuard, MobileScrollMemory, rememberMobileScroll } from "../../components/MobileShell";
 import type { GuruJournalOverviewData } from "../../lib/jurnal";
 import { PemilihCepat } from "../../components/PemilihCepat";
 import { groupModulesForPicker, orderWorksheetsForPairing } from "../../lib/pemilih-cepat";
@@ -3896,7 +3897,7 @@ export default function GuruPage() {
     );
   }
 
-  if (loading) return <main className="dashboard-shell container"><p>Memuat ruang guru...</p></main>;
+  if (loading) return <DashboardSkeleton label="Memuat ruang guru..." />;
 
   // Turunan panel exit ticket dari payload ringkasan penugasan yang sama:
   // murid yang sudah mengirim, kelompok jawaban per bagian untuk
@@ -3927,8 +3928,9 @@ export default function GuruPage() {
     : null;
 
   return (
-    <main className="dashboard-shell">
-      <header className="dashboard-header container">
+    <main className="dashboard-shell mobile-shell">
+      <MobileKeyboardGuard />
+      <header className="dashboard-header dashboard-header-guru mobile-sticky-header container">
         <div>
           <Link className="brand" href="/" aria-label="SIMAK beranda">
             <span className="brand-mark" aria-hidden="true">S</span>
@@ -3960,10 +3962,13 @@ export default function GuruPage() {
                 key={step.title}
                 type="button"
                 className={`wizard-step ${langkahTampil && guruStep === index ? "is-active" : ""} ${guruStepComplete[index] ? "is-complete" : ""}`}
-                onClick={() => { setGuruView("langkah"); setGuruStep(index); }}
+                onClick={() => { rememberMobileScroll(`guru:${guruStep}`); setGuruView("langkah"); setGuruStep(index); }}
                 aria-current={langkahTampil && guruStep === index ? "step" : undefined}
               >
                 <span className="wizard-step-number">{guruStepComplete[index] ? "✓" : index + 1}</span>
+                  {index === 4 && ungradedBadgeCount + integrityAlerts.length > 0 ? (
+                    <span className="mobile-bottom-nav-badge guru-step-badge" aria-label={`${ungradedBadgeCount + integrityAlerts.length} perlu perhatian`}>{ungradedBadgeCount + integrityAlerts.length > 99 ? "99+" : ungradedBadgeCount + integrityAlerts.length}</span>
+                  ) : null}
                 <span>
                   <strong>
                     <span className="wizard-step-title-desktop">{step.title}</span>
@@ -5697,6 +5702,7 @@ export default function GuruPage() {
           tiga area sekunder cangkang. Hanya tampil pada viewport
           ≤760px (globals.css); di desktop tidak terlihat dan bilah
           samping tetap rumah ketiga area itu. */}
+      <MobileScrollMemory storageKey={`guru:${guruStep}`} />
       <GuruMobileMenu
         activeView={guruView}
         unreviewedTotal={jurnalUnreviewedTotal}

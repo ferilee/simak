@@ -142,6 +142,14 @@ export async function disablePushNotificationsForLogout(): Promise<void> {
   }
 }
 
-export async function sendTestPushNotification(): Promise<void> {
-  await apiRequest("/notifications/test", { method: "POST" });
+export interface TestPushResult {
+  sent: number;
+  failed: number;
+  removed: number;
+  skipped: number;
+}
+
+export async function sendTestPushNotification(): Promise<TestPushResult> {
+  const response = await apiRequest<{ ok: true; data: TestPushResult }>("/notifications/test", { method: "POST" });
+  return response.data;
 }

@@ -40,6 +40,8 @@ check("klik hanya membuka URL internal", sw.includes("safeNotificationUrl") && s
 check("subscription lama diikat ulang ke akun aktif", lib.includes("syncCurrentPushSubscription"));
 check("keluar mencabut subscription perangkat", guru.includes("disablePushNotificationsForLogout") && murid.includes("disablePushNotificationsForLogout"));
 check("tombol notifikasi ada di ruang guru dan murid", guru.includes("<NotificationSettings />") && murid.includes("<NotificationSettings />"));
+check("hasil uji menyatakan diterima layanan push", component.includes("diterima layanan push") && lib.includes("Promise<TestPushResult>"));
+check("fallback fetch selalu mengembalikan Response", sw.includes('CACHE_VERSION = "simak-pwa-v3"') && sw.includes("new Response(") && sw.includes("status: 503"));
 check("tidak memakai regex lookbehind", !`${component}\n${lib}\n${sw}`.includes("(?<"));
 
 console.log(`\n${passed} passed, ${failed} failed`);

@@ -1,4 +1,4 @@
-const CACHE_VERSION = "simak-pwa-v2";
+const CACHE_VERSION = "simak-pwa-v3";
 
 self.addEventListener("install", () => {
   self.skipWaiting();
@@ -17,7 +17,14 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET" || new URL(event.request.url).origin !== self.location.origin) return;
 
   event.respondWith(
-    fetch(event.request).catch(() => caches.match(event.request)),
+    fetch(event.request).catch(async () => {
+      const cached = await caches.match(event.request);
+      if (cached) return cached;
+      return new Response("SIMAK sedang tidak dapat dijangkau. Periksa koneksi internet, lalu coba lagi.", {
+        status: 503,
+        headers: { "Content-Type": "text/plain; charset=utf-8" },
+      });
+    }),
   );
 });
 

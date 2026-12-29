@@ -101,8 +101,10 @@ export function NotificationSettings() {
     setBusy("test");
     setMessage("");
     try {
-      await sendTestPushNotification();
-      setMessage("Notifikasi uji dikirim. Periksa pemberitahuan di perangkat ini.");
+      const result = await sendTestPushNotification();
+      setMessage(result.failed > 0 || result.removed > 0
+        ? "Notifikasi uji diterima layanan push untuk sebagian perangkat. Periksa pemberitahuan di perangkat ini."
+        : "Notifikasi uji diterima layanan push. Periksa pemberitahuan di perangkat ini.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Notifikasi uji belum dapat dikirim.");
     } finally {

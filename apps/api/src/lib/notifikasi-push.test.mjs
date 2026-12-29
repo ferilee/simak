@@ -65,6 +65,9 @@ check("sasaran kelas dan siswa langsung sama-sama ditangani", core.includes("ass
 check("attempt kelompok terkumpul menandai anggota selesai", core.includes("assignmentGroupMembers") && core.includes('"terkumpul", "dinilai"'));
 check("endpoint notifikasi di balik sesi", routes.includes('notificationRoutes.use("*", requireAuth)'));
 check("private key tidak dikirim endpoint status", !routes.includes("VAPID_PRIVATE_KEY"));
+check("uji gagal semua dibalas 502", routes.includes("result.sent === 0") && routes.includes("gagal diterima layanan push") && routes.includes("}, 502)"));
+check("uji tanpa perangkat dibalas 409", routes.includes("Belum ada perangkat yang terdaftar") && routes.includes("}, 409)"));
+check("log hasil uji hanya agregat", routes.includes("[notifikasi] hasil uji") && !routes.includes("endpoint: result"));
 check("router notifikasi terpasang", app.includes('v1.route("/notifications", notificationRoutes)'));
 check("penjadwal dimulai bersama API", index.includes("startNotificationScheduler()"));
 check("transisi terbit memicu notifikasi asinkron", assignmentRoutes.includes('current.status !== "terbit" && updated!.status === "terbit"'));

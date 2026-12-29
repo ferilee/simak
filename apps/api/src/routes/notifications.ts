@@ -90,13 +90,29 @@ notificationRoutes.post("/test", async (c) => {
   const now = Date.now();
   const last = lastTestByUser.get(user.userId) ?? 0;
   if (now - last < 60_000) {
-    return c.json({ ok: false, message: "Notifikasi uji baru saja dikirim. Tunggu sebentar ya." }, 429);
+    return c.json({ ok: false, message: "Notifikasi uji baru saja dicoba. Tunggu sebentar ya." }, 429);
   }
   lastTestByUser.set(user.userId, now);
 
   const result = await sendTestNotification(user.userId);
+  // Catat hanya ringkasan agregat. Endpoint dan kunci subscription adalah
+  // rahasia perangkat dan tidak boleh masuk log.
+  console.info("[notifikasi] hasil uji", {
+    userId: user.userId,
+    sent: result.sent,
+    failed: result.failed,
+    removed: result.removed,
+    skipped: result.skipped,
+  });
   if (result.sent === 0 && result.failed === 0 && result.removed === 0) {
-    return c.json({ ok: false, message: "Belum ada perangkat yang terdaftar untuk akun ini." }, 409);
+    return c.json({ ok: false, message: "Belum ada perangkat yang terdaftar untuk akun ini.", data: result }, 409);
+  }
+  if (result.sent === 0) {
+    return c.json({
+      ok: false,
+      message: "Notifikasi uji gagal diterima layanan push. Periksa pendaftaran perangkat ini, lalu coba lagi.",
+      data: result,
+    }, 502);
   }
   return c.json({ ok: true, data: result });
 });

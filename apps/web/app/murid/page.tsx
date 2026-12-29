@@ -22,7 +22,7 @@ import { disablePushNotificationsForLogout } from "../../lib/notifications";
 import { Modal } from "../../components/Modal";
 import { InstructionText } from "../../components/InstructionText";
 import { MuridBottomNav, type MuridTab } from "../../components/MuridBottomNav";
-import { DashboardSkeleton, MobileBottomSheet, MobileScrollMemory } from "../../components/MobileShell";
+import { DashboardSkeleton, MobileBottomSheet, MobileHeaderShrinkGuard, MobileScrollMemory } from "../../components/MobileShell";
 
 type ClassSummary = {
   id: number;
@@ -1019,6 +1019,7 @@ export default function MuridPage() {
       <Suspense fallback={null}>
         <MuridTabUrlSync onSync={setActiveTab} />
       </Suspense>
+      <MobileHeaderShrinkGuard />
       <MobileScrollMemory storageKey={`murid:${activeTab}`} />
       <MuridBottomNav active={activeTab}
         hasNewGrades={hasNewGrades}

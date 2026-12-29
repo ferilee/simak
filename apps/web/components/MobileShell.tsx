@@ -51,6 +51,29 @@ export function MobileKeyboardGuard() {
   return null;
 }
 
+// Header sticky menyusut sesudah halaman digulir sedikit, lalu kembali
+// membesar di posisi atas. Penanda global dipakai CSS mobile saja.
+export function MobileHeaderShrinkGuard() {
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      document.documentElement.dataset.mobileHeaderShrunk = window.scrollY > 24 ? "true" : "false";
+    };
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+      delete document.documentElement.dataset.mobileHeaderShrunk;
+    };
+  }, []);
+  return null;
+}
+
 export function DashboardSkeleton({ label }: { label: string }) {
   return (
     <main className="dashboard-shell container mobile-skeleton-shell" aria-busy="true" aria-label={label}>

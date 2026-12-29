@@ -4202,6 +4202,37 @@ button.wizard-library-link {
     min-height: 44px;
   }
 
+  .mobile-sticky-header,
+  .mobile-sticky-header .dashboard-title,
+  .mobile-sticky-header .brand,
+  .mobile-sticky-header .brand-mark {
+    transition: padding 180ms ease-out, font-size 180ms ease-out, width 180ms ease-out, height 180ms ease-out;
+  }
+
+  html[data-mobile-header-shrunk="true"] .mobile-sticky-header {
+    padding-top: calc(6px + env(safe-area-inset-top));
+    padding-bottom: 6px;
+  }
+
+  html[data-mobile-header-shrunk="true"] .mobile-sticky-header .dashboard-title {
+    margin-top: 0;
+    font-size: 16px;
+  }
+
+  html[data-mobile-header-shrunk="true"] .mobile-sticky-header .brand {
+    font-size: 13px;
+  }
+
+  html[data-mobile-header-shrunk="true"] .mobile-sticky-header .brand-mark {
+    width: 24px;
+    height: 24px;
+  }
+
+  html[data-mobile-header-shrunk="true"] .mobile-sticky-header .dashboard-actions .button,
+  html[data-mobile-header-shrunk="true"] .mobile-sticky-header .notifikasi-trigger {
+    min-height: 40px;
+  }
+
   .murid-bottom-nav {
     padding-right: max(12px, env(safe-area-inset-right));
     padding-left: max(12px, env(safe-area-inset-left));

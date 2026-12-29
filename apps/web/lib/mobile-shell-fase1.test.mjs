@@ -42,5 +42,10 @@ check("input mobile 16px", /\.mobile-shell input,[\s\S]*?font-size: 16px;/.test(
 check("target sentuh nav minimal 56px", /\.murid-bottom-nav-item,\s*\.wizard-theme-guru \.wizard-step \{\s*min-height: 56px;/.test(css));
 check("pull-to-refresh tidak ditambahkan", !css.includes("pull-to-refresh") && !shell.includes("pullToRefresh"));
 
+
+check("header menyusut sesudah gulir 24px", shell.includes("MobileHeaderShrinkGuard") && shell.includes("window.scrollY > 24") && css.includes('html[data-mobile-header-shrunk="true"] .mobile-sticky-header'));
+check("header menyusut terpasang guru dan murid", guru.includes("<MobileHeaderShrinkGuard />") && murid.includes("<MobileHeaderShrinkGuard />"));
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed === 0 ? 0 : 1);
+

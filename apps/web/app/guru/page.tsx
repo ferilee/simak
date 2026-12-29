@@ -72,7 +72,7 @@ import { KurikulumPanel } from "../../components/KurikulumPanel";
 import { JurnalGuruPanel } from "../../components/JurnalGuruPanel";
 import { StudentNameBadge } from "../../components/StudentNameBadge";
 import { GuruMobileMenu } from "../../components/GuruMobileMenu";
-import { DashboardSkeleton, MobileKeyboardGuard, MobileScrollMemory, rememberMobileScroll } from "../../components/MobileShell";
+import { DashboardSkeleton, MobileHeaderShrinkGuard, MobileKeyboardGuard, MobileScrollMemory, rememberMobileScroll } from "../../components/MobileShell";
 import type { GuruJournalOverviewData } from "../../lib/jurnal";
 import { PemilihCepat } from "../../components/PemilihCepat";
 import { groupModulesForPicker, orderWorksheetsForPairing } from "../../lib/pemilih-cepat";
@@ -3930,6 +3930,7 @@ export default function GuruPage() {
   return (
     <main className="dashboard-shell mobile-shell">
       <MobileKeyboardGuard />
+      <MobileHeaderShrinkGuard />
       <header className="dashboard-header dashboard-header-guru mobile-sticky-header container">
         <div>
           <Link className="brand" href="/" aria-label="SIMAK beranda">

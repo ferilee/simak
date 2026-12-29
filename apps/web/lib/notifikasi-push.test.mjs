@@ -1,0 +1,46 @@
+// Tests for aktivasi notifikasi Web Push sisi web.
+// Run with bun from apps/web: bun lib/notifikasi-push.test.mjs
+import { readFileSync } from "node:fs";
+
+globalThis.window = globalThis;
+const { urlBase64ToUint8Array } = await import("./notifications.ts");
+
+let passed = 0;
+let failed = 0;
+function check(label, condition, detail = "") {
+  if (condition) {
+    passed++;
+    console.log(`  PASS ${label}`);
+  } else {
+    failed++;
+    console.log(`  FAIL ${label}${detail ? ` — ${detail}` : ""}`);
+  }
+}
+const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+
+console.log("Kasus A: konversi VAPID public key");
+check("base64url tanpa padding terurai", [...urlBase64ToUint8Array("AQID")].join(",") === "1,2,3");
+check("karakter - dan _ ditangani", [...urlBase64ToUint8Array("-_8")].join(",") === "251,255");
+
+console.log("Kasus B: modal aktivasi dua langkah");
+const component = read("../components/NotificationSettings.tsx");
+check("langkah izin browser tampil", component.includes("Izinkan Notifikasi Browser"));
+check("langkah pendaftaran perangkat tampil", component.includes("Daftarkan Perangkat Ini"));
+check("status sukses meniru pola dua langkah", component.includes("Notifikasi browser diizinkan!") && component.includes("Perangkat berhasil terdaftar!"));
+check("petunjuk iPhone Layar Utama tampil", component.includes("Tambahkan ke Layar Utama"));
+check("ada notifikasi uji dan nonaktifkan", component.includes("Kirim notifikasi uji") && component.includes("Nonaktifkan di perangkat ini"));
+
+console.log("Kasus C: service worker dan perangkat bersama");
+const sw = read("../public/sw.js");
+const lib = read("./notifications.ts");
+const guru = read("../app/guru/page.tsx");
+const murid = read("../app/murid/page.tsx");
+check("service worker menangani push dan klik", sw.includes('addEventListener("push"') && sw.includes('addEventListener("notificationclick"'));
+check("klik hanya membuka URL internal", sw.includes("safeNotificationUrl") && sw.includes("url.origin !== self.location.origin"));
+check("subscription lama diikat ulang ke akun aktif", lib.includes("syncCurrentPushSubscription"));
+check("keluar mencabut subscription perangkat", guru.includes("disablePushNotificationsForLogout") && murid.includes("disablePushNotificationsForLogout"));
+check("tombol notifikasi ada di ruang guru dan murid", guru.includes("<NotificationSettings />") && murid.includes("<NotificationSettings />"));
+check("tidak memakai regex lookbehind", !`${component}\n${lib}\n${sw}`.includes("(?<"));
+
+console.log(`\n${passed} passed, ${failed} failed`);
+if (failed > 0) process.exit(1);

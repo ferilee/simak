@@ -90,9 +90,9 @@ console.log("Case 3: permukaan lain tidak berubah");
 console.log("Case 4: Jalur — tidak ada migrasi melampaui 0013 (Persetujuan Berbagi)");
 {
   const files = readdirSync(new URL("../../../../packages/db/migrations/", import.meta.url)).filter((name) => name.endsWith(".sql"));
-  check("tidak ada berkas migrasi 0025+", !files.some((name) => /^002[5-9]/.test(name)), files.join(","));
+  check("tidak ada berkas migrasi 0026+", !files.some((name) => /^002[6-9]/.test(name)), files.join(","));
   const journal = JSON.parse(read("../../../../packages/db/migrations/meta/_journal.json"));
-  check("jurnal 25 entri (idx terakhir 24, 0024 sambutan-guru)", journal.entries.length === 25 && journal.entries[journal.entries.length - 1].idx === 24);
+  check("jurnal 26 entri (idx terakhir 25, 0025 notifikasi-web-push)", journal.entries.length === 26 && journal.entries[journal.entries.length - 1].idx === 25);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

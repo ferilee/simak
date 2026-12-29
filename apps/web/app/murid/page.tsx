@@ -17,6 +17,8 @@ import { kelasChip, progresChip, type MuridSectionChip } from "../../lib/beranda
 import { muridTabFromSearch, type MuridHomeTab } from "../../lib/tab-murid";
 import { submissionStatusLabel } from "../lib/labels";
 import { Toast } from "../../components/Toast";
+import { NotificationSettings } from "../../components/NotificationSettings";
+import { disablePushNotificationsForLogout } from "../../lib/notifications";
 import { Modal } from "../../components/Modal";
 import { InstructionText } from "../../components/InstructionText";
 import { MuridBottomNav, type MuridTab } from "../../components/MuridBottomNav";
@@ -394,6 +396,7 @@ export default function MuridPage() {
   }
 
   async function logout() {
+    await disablePushNotificationsForLogout();
     await apiRequest("/auth/logout", { method: "POST" }).catch(() => undefined);
     router.replace("/login");
   }
@@ -435,6 +438,7 @@ export default function MuridPage() {
           <p className="dashboard-subtitle">Ikuti langkah belajar Anda dari satu ruang yang terarah.</p>
         </div>
         <div className="dashboard-actions">
+          <NotificationSettings />
           <button type="button" onClick={() => void logout()} className="button button-secondary dashboard-logout-murid" aria-label="Keluar" title="Keluar">
             <svg className="dashboard-logout-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M10 17l5-5-5-5" />

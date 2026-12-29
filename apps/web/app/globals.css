@@ -6629,6 +6629,132 @@ a.mcard:hover {
   resize: vertical;
 }
 
+
+/* Notifikasi Web Push: tombol kepala halaman + modal aktivasi dua langkah.
+   Ukuran tombol mengikuti tombol Keluar di sebelahnya; modal memakai rangka
+   .modal-* bersama. */
+.notifikasi-trigger {
+  position: relative;
+  gap: 8px;
+}
+
+.notifikasi-trigger-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.notifikasi-trigger-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #12b76a;
+  box-shadow: 0 0 0 3px #d1fadf;
+}
+
+.notifikasi-steps {
+  display: grid;
+  gap: 0;
+}
+
+.notifikasi-step {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 14px;
+  padding: 18px 0;
+}
+
+.notifikasi-step + .notifikasi-step {
+  border-top: 1px solid #eaecf0;
+}
+
+.notifikasi-step h3 {
+  margin: 4px 0 6px;
+  color: var(--color-ink);
+  font-size: 1rem;
+}
+
+.notifikasi-step p {
+  margin: 0;
+  color: var(--color-muted);
+  line-height: 1.55;
+}
+
+.notifikasi-step-number {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 999px;
+  background: #7a5af8;
+  color: white;
+  font-weight: 800;
+}
+
+.notifikasi-step-number.is-done {
+  background: #12b76a;
+}
+
+.notifikasi-success {
+  display: inline-block;
+  margin-top: 12px !important;
+  border: 1px solid #a6f4c5;
+  border-radius: 8px;
+  padding: 10px 14px;
+  background: #ecfdf3;
+  color: #067647 !important;
+  font-weight: 800;
+}
+
+.notifikasi-warning,
+.notifikasi-note,
+.notifikasi-message {
+  border-radius: 10px;
+  padding: 12px 14px;
+  line-height: 1.55;
+}
+
+.notifikasi-warning {
+  margin-top: 12px !important;
+  background: #fffaeb;
+  color: #b54708 !important;
+}
+
+.notifikasi-note {
+  margin-top: 16px;
+  border: 1px solid #b2ddff;
+  background: #eff8ff;
+  color: #175cd3;
+}
+
+.notifikasi-message {
+  margin: 16px 0 0;
+  background: var(--color-surface-subtle);
+  color: var(--color-ink);
+}
+
+.notifikasi-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.notifikasi-footer-note {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+@media (max-width: 560px) {
+  .notifikasi-trigger span:not(.notifikasi-trigger-dot) {
+    display: none;
+  }
+
+  .notifikasi-actions .button {
+    width: 100%;
+  }
+}
+
 /* ── Motion: umpan balik tekan (press) ───────────────────────────────
    Aturan gerak antarmuka Guidance Book v1.9 (18 Des 2026, dipelajari
    dari video @whys.ux): tombol harus terasa ditekan — menyusut ke

@@ -13,4 +13,5 @@ export * from "./xp";
 export * from "./integrity";
 export * from "./ruas-scores";
 export * from "./journal";
+export * from "./notifications";
 export * from "./relations";

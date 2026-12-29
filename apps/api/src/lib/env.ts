@@ -28,6 +28,21 @@ const envSchema = z.object({
   RUSTFS_ACCESS_KEY: z.string().min(1),
   RUSTFS_SECRET_KEY: z.string().min(1),
   CORS_ORIGIN: z.string().url().default("http://localhost:3000"),
+  // Web Push bersifat opt-in. Ketiga variabel VAPID harus terisi agar
+  // notifikasi aktif; string kosong diperlakukan sama seperti tidak diatur.
+  // Private key hanya hidup di API dan tidak pernah dikirim ke browser.
+  VAPID_PUBLIC_KEY: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z.string().trim().min(1).optional(),
+  ),
+  VAPID_PRIVATE_KEY: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z.string().trim().min(1).optional(),
+  ),
+  VAPID_SUBJECT: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z.string().trim().min(1).optional(),
+  ),
   API_PORT: z.coerce.number().default(3001),
 });
 

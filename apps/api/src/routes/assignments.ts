@@ -7,6 +7,7 @@ import { requireRole } from "../middleware/auth";
 import { assignmentTargetRuleError, loadAssignmentStudentsView } from "../lib/assignment-target";
 import { EMPTY_GRADING_ROLLUP, loadAssignmentGradingRollups, type AssignmentGradingView } from "../lib/grading-rollup";
 import { loadTeacherClassMemberships } from "../lib/student-class";
+import { queueAssignmentPublishedNotifications } from "../lib/notifications";
 import {
   assignmentHasGroupWork,
   classShuffleLocked,
@@ -424,6 +425,12 @@ assignmentRoutes.patch("/:id", zValidator("json", updateAssignmentSchema), async
         await regenerateGroupsForClass(updated!, kelas.id);
       }
     }
+  }
+  // Notifikasi penugasan dibuka disiapkan asinkron sesudah transisi ke
+  // terbit. Kegagalan Web Push tidak boleh menggagalkan penerbitan; event
+  // dedupe dan penjadwal berkala menangani percobaan berikutnya.
+  if (current.status !== "terbit" && updated!.status === "terbit") {
+    queueAssignmentPublishedNotifications(updated!.id);
   }
   const membershipsByStudent = updated!.targetType === "siswa" ? await loadTeacherClassMemberships(user.userId) : new Map();
   return c.json({

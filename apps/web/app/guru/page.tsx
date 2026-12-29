@@ -56,6 +56,8 @@ import {
 } from "../../lib/exit-ticket-summary";
 import { submissionStatusLabel } from "../lib/labels";
 import { Toast } from "../../components/Toast";
+import { NotificationSettings } from "../../components/NotificationSettings";
+import { disablePushNotificationsForLogout } from "../../lib/notifications";
 import { ModuleBlockPreview } from "../../components/ModuleBlockPreview";
 import { useConfirm } from "../../components/ConfirmDialog";
 import { Modal } from "../../components/Modal";
@@ -1351,6 +1353,7 @@ export default function GuruPage() {
   }
 
   async function logout() {
+    await disablePushNotificationsForLogout();
     await apiRequest("/auth/logout", { method: "POST" }).catch(() => undefined);
     router.replace("/login");
   }
@@ -3936,6 +3939,7 @@ export default function GuruPage() {
           <p className="dashboard-subtitle">Susun pembelajaran dari materi hingga rekap hasil dalam langkah yang jelas.</p>
         </div>
         <div className="dashboard-actions">
+          <NotificationSettings />
           <button type="button" onClick={() => void logout()} className="button button-secondary">Keluar</button>
         </div>
       </header>

@@ -176,6 +176,13 @@
       "when": 1795813852778,
       "tag": "0024_sambutan_guru",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "5",
+      "when": 1798509109838,
+      "tag": "0025_notifikasi_web_push",
+      "breakpoints": true
     }
   ]
 }

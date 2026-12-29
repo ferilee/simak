@@ -12,6 +12,7 @@ import { xpLedger } from "./xp";
 import { integrityEvents } from "./integrity";
 import { ruasScores } from "./ruas-scores";
 import { journalEntries } from "./journal";
+import { pushNotificationEvents, pushSubscriptions } from "./notifications";
 
 export const usersRelations = relations(users, ({ many }) => ({
   taughtClasses: many(classes),
@@ -24,6 +25,8 @@ export const usersRelations = relations(users, ({ many }) => ({
   integrityEvents: many(integrityEvents),
   ruasScores: many(ruasScores),
   journalEntries: many(journalEntries),
+  pushSubscriptions: many(pushSubscriptions),
+  pushNotificationEvents: many(pushNotificationEvents),
 }));
 
 export const classesRelations = relations(classes, ({ one, many }) => ({
@@ -95,6 +98,7 @@ export const assignmentsRelations = relations(assignments, ({ one, many }) => ({
   exitTickets: many(exitTickets),
   integrityEvents: many(integrityEvents),
   ruasScores: many(ruasScores),
+  pushNotificationEvents: many(pushNotificationEvents),
 }));
 
 export const assignmentClassesRelations = relations(assignmentClasses, ({ one }) => ({
@@ -155,4 +159,13 @@ export const journalEntriesRelations = relations(journalEntries, ({ one }) => ({
   student: one(users, { fields: [journalEntries.studentId], references: [users.id] }),
   linkedModule: one(modules, { fields: [journalEntries.linkedModuleId], references: [modules.id] }),
   respondedBy: one(users, { fields: [journalEntries.teacherRespondedBy], references: [users.id] }),
+}));
+
+export const pushSubscriptionsRelations = relations(pushSubscriptions, ({ one }) => ({
+  user: one(users, { fields: [pushSubscriptions.userId], references: [users.id] }),
+}));
+
+export const pushNotificationEventsRelations = relations(pushNotificationEvents, ({ one }) => ({
+  user: one(users, { fields: [pushNotificationEvents.userId], references: [users.id] }),
+  assignment: one(assignments, { fields: [pushNotificationEvents.assignmentId], references: [assignments.id] }),
 }));

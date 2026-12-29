@@ -1,6 +1,7 @@
 import { createApp } from "./app";
 import { env } from "./lib/env";
 import { ensureStorageBucket } from "./routes/uploads";
+import { startNotificationScheduler } from "./lib/notifications";
 
 try {
   await ensureStorageBucket();
@@ -9,6 +10,7 @@ try {
 }
 
 const app = createApp();
+startNotificationScheduler();
 
 export default {
   port: env.API_PORT,

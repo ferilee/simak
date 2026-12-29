@@ -68,6 +68,12 @@ check("private key tidak dikirim endpoint status", !routes.includes("VAPID_PRIVA
 check("router notifikasi terpasang", app.includes('v1.route("/notifications", notificationRoutes)'));
 check("penjadwal dimulai bersama API", index.includes("startNotificationScheduler()"));
 check("transisi terbit memicu notifikasi asinkron", assignmentRoutes.includes('current.status !== "terbit" && updated!.status === "terbit"'));
+const vapidScript = read("../scripts/generate-vapid.ts");
+check("impor web-push kompatibel Bun tanpa default export",
+  core.includes('import * as webpush from "web-push"')
+  && vapidScript.includes('import * as webpush from "web-push"')
+  && !core.includes('import webpush from "web-push"')
+  && !vapidScript.includes('import webpush from "web-push"'));
 check("VAPID opsional di environment", env.includes("VAPID_PUBLIC_KEY") && env.includes("VAPID_PRIVATE_KEY") && env.includes("VAPID_SUBJECT"));
 
 console.log("Kasus D: migrasi notifikasi");

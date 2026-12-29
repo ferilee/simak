@@ -1,4 +1,4 @@
-import webpush from "web-push";
+import * as webpush from "web-push";
 
 // Dijalankan manual oleh pemilik di komputernya sendiri. Kunci hanya
 // dicetak ke terminal itu; salin ke environment Arcane/.env dan jangan

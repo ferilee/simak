@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { and, asc, eq, gt, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
-import webpush from "web-push";
+import * as webpush from "web-push";
 import { db, schema } from "@simak/db";
 import { env } from "./env";
 import {

@@ -213,7 +213,7 @@ const readRepo = (rel) => readFileSync(new URL(`../../../../${rel}`, import.meta
     handoff.includes("upsertSimakProfile(identity)"));
 
   const journal = JSON.parse(readRepo("packages/db/migrations/meta/_journal.json"));
-  check("journal has exactly 26 entries (no migration in this package)", journal.entries.length === 26,
+  check("journal has exactly 27 entries (no migration in this package)", journal.entries.length === 27,
     `got ${journal.entries.length}`);
 }
 

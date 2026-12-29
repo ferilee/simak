@@ -7,7 +7,9 @@ import {
   notificationStatus,
   notificationsEnabled,
   runNotificationCycle,
+  listNotificationInbox,
   sendTestNotification,
+  updateNotificationInboxItem,
   upsertPushSubscription,
 } from "../lib/notifications";
 
@@ -80,6 +82,27 @@ notificationRoutes.delete("/subscriptions", zValidator("json", deleteSubscriptio
   const input = c.req.valid("json");
   await deletePushSubscription(user.userId, input.endpoint);
   return c.json({ ok: true, data: { subscribed: false } });
+});
+
+notificationRoutes.get("/inbox", async (c) => {
+  const user = c.get("user")!;
+  return c.json({ ok: true, data: await listNotificationInbox(user.userId) });
+});
+
+notificationRoutes.post("/inbox/:id/:action", async (c) => {
+  const user = c.get("user")!;
+  const id = Number(c.req.param("id"));
+  const action = c.req.param("action");
+  if (!Number.isInteger(id) || id <= 0 || !["read", "dismiss", "restore"].includes(action)) {
+    return c.json({ ok: false, message: "Pemberitahuan tidak ditemukan." }, 404);
+  }
+  const updated = await updateNotificationInboxItem(
+    user.userId,
+    id,
+    action as "read" | "dismiss" | "restore",
+  );
+  if (!updated) return c.json({ ok: false, message: "Pemberitahuan tidak ditemukan." }, 404);
+  return c.json({ ok: true, data: { id, action } });
 });
 
 notificationRoutes.post("/test", async (c) => {

@@ -153,3 +153,31 @@ export async function sendTestPushNotification(): Promise<TestPushResult> {
   const response = await apiRequest<{ ok: true; data: TestPushResult }>("/notifications/test", { method: "POST" });
   return response.data;
 }
+
+export interface NotificationInboxItem {
+  id: number;
+  event_type: "assignment_opened" | "deadline_24h" | "deadline_3h" | "teacher_deadline_24h" | "teacher_deadline_3h" | "test";
+  title: string;
+  body: string;
+  url: string;
+  scheduled_for: string;
+  sent_at: string | null;
+  read_at: string | null;
+}
+
+export interface NotificationInbox {
+  items: NotificationInboxItem[];
+  unread_count: number;
+}
+
+export async function fetchNotificationInbox(): Promise<NotificationInbox> {
+  const response = await apiRequest<{ ok: true; data: NotificationInbox }>("/notifications/inbox");
+  return response.data;
+}
+
+export async function updateNotificationInboxItem(
+  id: number,
+  action: "read" | "dismiss" | "restore",
+): Promise<void> {
+  await apiRequest(`/notifications/inbox/${id}/${action}`, { method: "POST" });
+}

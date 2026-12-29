@@ -15,7 +15,7 @@
 //    modul penugasan + modul terbit yang terlihat
 //    (materialSignalModuleIds) — modul yang hanya tertaut penugasan
 //    ditutup pun penanda tuntasnya benar.
-//  - Tanpa migrasi: jurnal kini 26 entri, terakhir 0024 (paket sambutan guru).
+//  - Tanpa migrasi: jurnal kini 27 entri, terakhir 0024 (paket sambutan guru).
 import { readFileSync } from "node:fs";
 
 let passed = 0;
@@ -73,8 +73,8 @@ console.log("Kasus D: tanpa migrasi");
   const journal = JSON.parse(
     readFileSync(new URL("../../../../packages/db/migrations/meta/_journal.json", import.meta.url), "utf8"),
   );
-  check("jurnal migrasi tetap 26 entri", journal.entries.length === 26, `got ${journal.entries.length}`);
-  check("entri terakhir kini 0025_notifikasi_web_push", journal.entries[journal.entries.length - 1].tag === "0025_notifikasi_web_push");
+  check("jurnal migrasi tetap 27 entri", journal.entries.length === 27, `got ${journal.entries.length}`);
+  check("entri terakhir kini 0026_arsip_notifikasi_swipe", journal.entries[journal.entries.length - 1].tag === "0026_arsip_notifikasi_swipe");
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

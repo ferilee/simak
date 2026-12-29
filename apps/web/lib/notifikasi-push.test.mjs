@@ -42,6 +42,9 @@ check("keluar mencabut subscription perangkat", guru.includes("disablePushNotifi
 check("tombol notifikasi ada di ruang guru dan murid", guru.includes("<NotificationSettings />") && murid.includes("<NotificationSettings />"));
 check("hasil uji menyatakan diterima layanan push", component.includes("diterima layanan push") && lib.includes("Promise<TestPushResult>"));
 check("fallback fetch selalu mengembalikan Response", sw.includes('CACHE_VERSION = "simak-pwa-v3"') && sw.includes("new Response(") && sw.includes("status: 503"));
+check("arsip pemberitahuan tampil di modal", component.includes("Pemberitahuan terakhir") && component.includes("fetchNotificationInbox"));
+check("swipe kiri dan Urungkan tersedia", component.includes("dragX < -80") && component.includes("Urungkan") && component.includes('"restore"'));
+check("badge belum dibaca tampil", component.includes("notifikasi-trigger-badge") && component.includes("unreadCount"));
 check("tidak memakai regex lookbehind", !`${component}\n${lib}\n${sw}`.includes("(?<"));
 
 console.log(`\n${passed} passed, ${failed} failed`);

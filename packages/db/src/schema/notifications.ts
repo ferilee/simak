@@ -65,6 +65,7 @@ export const pushNotificationEvents = mysqlTable(
       "deadline_3h",
       "teacher_deadline_24h",
       "teacher_deadline_3h",
+      "test",
     ]).notNull(),
     title: varchar("title", { length: 160 }).notNull(),
     body: varchar("body", { length: 320 }).notNull(),
@@ -75,6 +76,11 @@ export const pushNotificationEvents = mysqlTable(
     lastError: varchar("last_error", { length: 500 }),
     scheduledFor: datetime("scheduled_for", { mode: "date" }).notNull(),
     sentAt: timestamp("sent_at"),
+    // Arsip pemberitahuan di dalam SIMAK. read_at menandai item sudah
+    // dibuka; dismissed_at menyembunyikan item sesudah swipe/hapus dan
+    // dapat dikosongkan lagi oleh tombol Urungkan.
+    readAt: timestamp("read_at"),
+    dismissedAt: timestamp("dismissed_at"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow().onUpdateNow(),
   },
@@ -82,5 +88,6 @@ export const pushNotificationEvents = mysqlTable(
     uniqueIndex("push_notification_events_user_key_unique").on(t.userId, t.eventKey),
     index("push_notification_events_due_idx").on(t.status, t.scheduledFor),
     index("push_notification_events_assignment_idx").on(t.assignmentId, t.eventType),
+    index("push_notification_events_inbox_idx").on(t.userId, t.dismissedAt, t.scheduledFor),
   ],
 );

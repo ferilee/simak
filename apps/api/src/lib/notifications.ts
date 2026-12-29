@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, asc, eq, gt, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
 import * as webpush from "web-push";
 import { db, schema } from "@simak/db";
 import { env } from "./env";
@@ -223,7 +223,9 @@ async function sendPayloadToSubscriptions(
 
 export async function sendTestNotification(userId: number): Promise<PushSendResult> {
   const subscriptions = await activeSubscriptionsForUser(userId);
-  return sendPayloadToSubscriptions(
+  const now = new Date();
+  const eventKey = `test:${userId}:${now.getTime()}`;
+  const result = await sendPayloadToSubscriptions(
     subscriptions,
     {
       title: "Notifikasi SIMAK aktif",
@@ -232,8 +234,102 @@ export async function sendTestNotification(userId: number): Promise<PushSendResu
       tag: "simak-notification-test",
       eventType: "test",
     },
-    `test:${userId}:${Date.now()}`,
+    eventKey,
   );
+  await db.insert(pushNotificationEvents).values({
+    userId,
+    assignmentId: null,
+    eventKey,
+    eventType: "test",
+    title: "Notifikasi SIMAK aktif",
+    body: "Perangkat ini sudah terdaftar. Pemberitahuan penugasan dan tenggat akan muncul di sini.",
+    url: "/",
+    tag: "simak-notification-test",
+    status: result.sent > 0 ? "sent" : "failed",
+    attempts: 1,
+    scheduledFor: now,
+    sentAt: result.sent > 0 ? now : null,
+  });
+  return result;
+}
+
+export type NotificationInboxItem = {
+  id: number;
+  event_type: PushEventRow["eventType"];
+  title: string;
+  body: string;
+  url: string;
+  scheduled_for: Date;
+  sent_at: Date | null;
+  read_at: Date | null;
+};
+
+function inboxWhere(userId: number, now: Date) {
+  return and(
+    eq(pushNotificationEvents.userId, userId),
+    isNull(pushNotificationEvents.dismissedAt),
+    lte(pushNotificationEvents.scheduledFor, now),
+    ne(pushNotificationEvents.status, "skipped"),
+  );
+}
+
+export async function listNotificationInbox(userId: number): Promise<{
+  items: NotificationInboxItem[];
+  unread_count: number;
+}> {
+  const now = new Date();
+  const [rows, unreadRows] = await Promise.all([
+    db
+      .select({
+        id: pushNotificationEvents.id,
+        eventType: pushNotificationEvents.eventType,
+        title: pushNotificationEvents.title,
+        body: pushNotificationEvents.body,
+        url: pushNotificationEvents.url,
+        scheduledFor: pushNotificationEvents.scheduledFor,
+        sentAt: pushNotificationEvents.sentAt,
+        readAt: pushNotificationEvents.readAt,
+      })
+      .from(pushNotificationEvents)
+      .where(inboxWhere(userId, now))
+      .orderBy(desc(pushNotificationEvents.scheduledFor), desc(pushNotificationEvents.id))
+      .limit(50),
+    db
+      .select({ count: sql<number>`count(*)` })
+      .from(pushNotificationEvents)
+      .where(and(inboxWhere(userId, now), isNull(pushNotificationEvents.readAt))),
+  ]);
+  return {
+    items: rows.map((row) => ({
+      id: row.id,
+      event_type: row.eventType,
+      title: row.title,
+      body: row.body,
+      url: row.url,
+      scheduled_for: row.scheduledFor,
+      sent_at: row.sentAt,
+      read_at: row.readAt,
+    })),
+    unread_count: Number(unreadRows[0]?.count ?? 0),
+  };
+}
+
+export async function updateNotificationInboxItem(
+  userId: number,
+  eventId: number,
+  action: "read" | "dismiss" | "restore",
+): Promise<boolean> {
+  const now = new Date();
+  const values = action === "read"
+    ? { readAt: now }
+    : action === "dismiss"
+      ? { dismissedAt: now, readAt: now }
+      : { dismissedAt: null };
+  const result = await db
+    .update(pushNotificationEvents)
+    .set(values)
+    .where(and(eq(pushNotificationEvents.id, eventId), eq(pushNotificationEvents.userId, userId)));
+  return affectedRows(result) > 0;
 }
 
 async function insertEventsIgnoreDuplicates(

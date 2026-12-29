@@ -183,6 +183,13 @@
       "when": 1798509109838,
       "tag": "0025_notifikasi_web_push",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "5",
+      "when": 1798550358978,
+      "tag": "0026_arsip_notifikasi_swipe",
+      "breakpoints": true
     }
   ]
 }

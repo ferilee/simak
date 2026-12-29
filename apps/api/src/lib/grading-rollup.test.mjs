@@ -130,8 +130,8 @@ console.log("Case 3: kabel statis route + pemuat + tanpa migrasi");
   check("serializeAssignment mengirim grading + grading_by_class (aditif)",
     assignmentsRoute.includes("grading: gradingView") && assignmentsRoute.includes("grading_by_class: gradingView?.by_class ?? []"));
   const journal = JSON.parse(read("../../../../packages/db/migrations/meta/_journal.json"));
-  check("jurnal migrasi tetap 26 entri, terakhir 0025_notifikasi_web_push",
-    journal.entries.length === 26 && journal.entries[journal.entries.length - 1].tag === "0025_notifikasi_web_push");
+  check("jurnal migrasi tetap 27 entri, terakhir 0026_arsip_notifikasi_swipe",
+    journal.entries.length === 27 && journal.entries[journal.entries.length - 1].tag === "0026_arsip_notifikasi_swipe");
 }
 
 console.log(`\nHasil: ${passed} lulus, ${failed} gagal, ${passed + failed} total`);

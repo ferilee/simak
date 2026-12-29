@@ -6,12 +6,15 @@ import {
   currentPushSubscription,
   disablePushNotifications,
   enablePushNotifications,
+  fetchNotificationInbox,
   fetchNotificationServerStatus,
   isIosDevice,
   isStandaloneWebApp,
   pushSupported,
   sendTestPushNotification,
   syncCurrentPushSubscription,
+  updateNotificationInboxItem,
+  type NotificationInboxItem,
   type NotificationServerStatus,
 } from "../lib/notifications";
 
@@ -25,6 +28,9 @@ export function NotificationSettings() {
   const [busy, setBusy] = useState<BusyAction>(null);
   const [message, setMessage] = useState("");
   const [iosNeedsInstall, setIosNeedsInstall] = useState(false);
+  const [inboxItems, setInboxItems] = useState<NotificationInboxItem[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [dismissedItem, setDismissedItem] = useState<NotificationInboxItem | null>(null);
 
   async function refresh(syncExisting = false) {
     const supported = pushSupported();
@@ -50,7 +56,10 @@ export function NotificationSettings() {
       } catch {
         if (!cancelled) setServerStatus({ enabled: false, public_key: null });
       }
-      if (!cancelled) await refresh(true);
+      if (!cancelled) {
+        await refresh(true);
+        await loadInbox();
+      }
     })();
     return () => {
       cancelled = true;
@@ -59,6 +68,49 @@ export function NotificationSettings() {
     // ke akun yang sedang masuk; cukup sekali saat kepala halaman tampil.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  async function loadInbox() {
+    try {
+      const inbox = await fetchNotificationInbox();
+      setInboxItems(inbox.items);
+      setUnreadCount(inbox.unread_count);
+    } catch {
+      // Arsip gagal dimuat tidak boleh mengganggu aktivasi notifikasi.
+    }
+  }
+
+  async function openInboxItem(item: NotificationInboxItem) {
+    setInboxItems((items) => items.map((entry) => entry.id === item.id ? { ...entry, read_at: new Date().toISOString() } : entry));
+    setUnreadCount((count) => Math.max(0, count - (item.read_at ? 0 : 1)));
+    await updateNotificationInboxItem(item.id, "read").catch(() => undefined);
+    window.location.assign(item.url.startsWith("/") ? item.url : "/");
+  }
+
+  async function dismissInboxItem(item: NotificationInboxItem) {
+    setInboxItems((items) => items.filter((entry) => entry.id !== item.id));
+    setUnreadCount((count) => Math.max(0, count - (item.read_at ? 0 : 1)));
+    setDismissedItem(item);
+    try {
+      await updateNotificationInboxItem(item.id, "dismiss");
+    } catch {
+      setInboxItems((items) => [item, ...items]);
+      setDismissedItem(null);
+      setMessage("Pemberitahuan belum dapat disembunyikan. Coba lagi.");
+    }
+  }
+
+  async function restoreDismissedItem() {
+    if (!dismissedItem) return;
+    const item = dismissedItem;
+    setDismissedItem(null);
+    setInboxItems((items) => [item, ...items.filter((entry) => entry.id !== item.id)]);
+    try {
+      await updateNotificationInboxItem(item.id, "restore");
+      await loadInbox();
+    } catch {
+      setMessage("Pemberitahuan belum dapat dikembalikan. Coba lagi.");
+    }
+  }
 
   async function enable() {
     setMessage("");
@@ -102,6 +154,7 @@ export function NotificationSettings() {
     setMessage("");
     try {
       const result = await sendTestPushNotification();
+      await loadInbox();
       setMessage(result.failed > 0 || result.removed > 0
         ? "Notifikasi uji diterima layanan push untuk sebagian perangkat. Periksa pemberitahuan di perangkat ini."
         : "Notifikasi uji diterima layanan push. Periksa pemberitahuan di perangkat ini.");
@@ -124,6 +177,7 @@ export function NotificationSettings() {
         onClick={() => {
           setOpen(true);
           void refresh(false);
+          void loadInbox();
         }}
         aria-label="Pengaturan notifikasi"
         title="Pengaturan notifikasi"
@@ -134,6 +188,7 @@ export function NotificationSettings() {
         </svg>
         <span>Notifikasi</span>
         {subscribed ? <span className="notifikasi-trigger-dot" aria-label="aktif" /> : null}
+        {unreadCount > 0 ? <span className="notifikasi-trigger-badge" aria-label={`${unreadCount} pemberitahuan belum dibaca`}>{unreadCount > 99 ? "99+" : unreadCount}</span> : null}
       </button>
 
       <Modal
@@ -188,6 +243,34 @@ export function NotificationSettings() {
         ) : null}
         {message ? <p className="notifikasi-message" role="status">{message}</p> : null}
 
+        <section className="notifikasi-inbox" aria-label="Pemberitahuan terakhir">
+          <div className="notifikasi-inbox-head">
+            <h3>Pemberitahuan terakhir</h3>
+            {unreadCount > 0 ? <span>{unreadCount} belum dibaca</span> : null}
+          </div>
+          {dismissedItem ? (
+            <div className="notifikasi-undo" role="status">
+              <span>Pemberitahuan disembunyikan.</span>
+              <button type="button" onClick={() => void restoreDismissedItem()}>Urungkan</button>
+            </div>
+          ) : null}
+          {inboxItems.length === 0 ? (
+            <p className="notifikasi-inbox-empty">Belum ada pemberitahuan. Penugasan dan pengingat tenggat akan tersimpan di sini.</p>
+          ) : (
+            <div className="notifikasi-inbox-list">
+              {inboxItems.map((item) => (
+                <NotificationInboxRow
+                  key={item.id}
+                  item={item}
+                  onOpen={() => void openInboxItem(item)}
+                  onDismiss={() => void dismissInboxItem(item)}
+                />
+              ))}
+            </div>
+          )}
+          <p className="notifikasi-inbox-hint">Geser pemberitahuan ke kiri untuk menyembunyikannya.</p>
+        </section>
+
         <div className="notifikasi-actions">
           {!subscribed ? (
             <button
@@ -211,5 +294,74 @@ export function NotificationSettings() {
         </div>
       </Modal>
     </>
+  );
+}
+
+
+function NotificationInboxRow({
+  item,
+  onOpen,
+  onDismiss,
+}: {
+  item: NotificationInboxItem;
+  onOpen: () => void;
+  onDismiss: () => void;
+}) {
+  const [dragX, setDragX] = useState(0);
+  const [dragStartX, setDragStartX] = useState<number | null>(null);
+  const [dragged, setDragged] = useState(false);
+  const time = new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Asia/Jakarta",
+  }).format(new Date(item.scheduled_for));
+
+  return (
+    <article
+      className={`notifikasi-inbox-item${item.read_at ? "" : " is-unread"}`}
+      style={{ transform: `translateX(${dragX}px)` }}
+      onPointerDown={(event) => {
+        setDragStartX(event.clientX);
+        setDragged(false);
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }}
+      onPointerMove={(event) => {
+        if (dragStartX === null) return;
+        const next = Math.min(0, event.clientX - dragStartX);
+        if (Math.abs(next) > 6) setDragged(true);
+        setDragX(next);
+      }}
+      onPointerUp={() => {
+        if (dragX < -80) onDismiss();
+        setDragStartX(null);
+        setDragX(0);
+      }}
+      onPointerCancel={() => {
+        setDragStartX(null);
+        setDragX(0);
+      }}
+    >
+      <button
+        type="button"
+        className="notifikasi-inbox-open"
+        onClick={() => {
+          if (!dragged) onOpen();
+        }}
+      >
+        <span className="notifikasi-inbox-title">{item.title}</span>
+        <span className="notifikasi-inbox-body">{item.body}</span>
+        <span className="notifikasi-inbox-time">{time} WIB{item.read_at ? "" : " · Belum dibaca"}</span>
+      </button>
+      <button
+        type="button"
+        className="notifikasi-inbox-dismiss"
+        aria-label={`Sembunyikan pemberitahuan: ${item.title}`}
+        onClick={onDismiss}
+      >
+        ×
+      </button>
+    </article>
   );
 }

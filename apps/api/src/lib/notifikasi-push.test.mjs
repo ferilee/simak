@@ -82,10 +82,14 @@ check("VAPID opsional di environment", env.includes("VAPID_PUBLIC_KEY") && env.i
 console.log("Kasus D: migrasi notifikasi");
 const journal = JSON.parse(read("../../../../packages/db/migrations/meta/_journal.json"));
 const migration = read("../../../../packages/db/migrations/0025_notifikasi_web_push.sql");
-check("jurnal 26 entri berakhir 0025_notifikasi_web_push", journal.entries.length === 26 && journal.entries[25].tag === "0025_notifikasi_web_push");
+check("jurnal 27 entri berakhir 0026_arsip_notifikasi_swipe", journal.entries.length === 27 && journal.entries[26].tag === "0026_arsip_notifikasi_swipe");
 check("migrasi membuat tabel subscription dan event", migration.includes("CREATE TABLE `push_subscriptions`") && migration.includes("CREATE TABLE `push_notification_events`"));
 check("endpoint hash unik", migration.includes("push_subscriptions_endpoint_hash_unique"));
 check("event unik per penerima dan kunci", migration.includes("push_notification_events_user_key_unique"));
+const inboxMigration = read("../../../../packages/db/migrations/0026_arsip_notifikasi_swipe.sql");
+check("migrasi arsip menambah dibaca dan disembunyikan", inboxMigration.includes("read_at") && inboxMigration.includes("dismissed_at") && inboxMigration.includes("'test'"));
+check("arsip hanya milik akun sesi", core.includes("listNotificationInbox") && routes.includes('notificationRoutes.get("/inbox"') && core.includes("eq(pushNotificationEvents.userId, userId)"));
+check("arsip mendukung baca sembunyi urungkan", routes.includes('["read", "dismiss", "restore"]') && core.includes("dismissedAt: null"));
 
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);

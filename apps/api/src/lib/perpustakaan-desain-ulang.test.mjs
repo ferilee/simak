@@ -157,7 +157,7 @@ const readRepo = (rel) => readFileSync(new URL(`../../../../${rel}`, import.meta
     listSegment.includes("contributors,") && listSegment.includes("stats,"));
 
   const journal = JSON.parse(readRepo("packages/db/migrations/meta/_journal.json"));
-  check("journal has exactly 26 entries (no new migration)", journal.entries.length === 26, `got ${journal.entries.length}`);
+  check("journal has exactly 27 entries (no new migration)", journal.entries.length === 27, `got ${journal.entries.length}`);
 }
 
 console.log(`\nperpustakaan-desain-ulang: ${passed} passed, ${failed} failed`);

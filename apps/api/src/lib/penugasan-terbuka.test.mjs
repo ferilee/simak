@@ -159,8 +159,8 @@ console.log("Case 5: kabel statis payload + tanpa migrasi");
       && assignmentsRoute.includes("oldest_ungraded_at: gradingView.oldest_ungraded_at")
       && assignmentsRoute.includes("target_count: 0, oldest_ungraded_at: null"));
   const journal = JSON.parse(read("../../../../packages/db/migrations/meta/_journal.json"));
-  check("jurnal migrasi tetap 26 entri, terakhir 0025_notifikasi_web_push (tanpa migrasi baru)",
-    journal.entries.length === 26 && journal.entries[journal.entries.length - 1].tag === "0025_notifikasi_web_push");
+  check("jurnal migrasi tetap 27 entri, terakhir 0026_arsip_notifikasi_swipe (tanpa migrasi baru)",
+    journal.entries.length === 27 && journal.entries[journal.entries.length - 1].tag === "0026_arsip_notifikasi_swipe");
 }
 
 console.log(`\nHasil: ${passed} lulus, ${failed} gagal, ${passed + failed} total`);

@@ -7102,8 +7102,147 @@ a.mcard:hover {
   font-size: 0.875rem;
 }
 
+.notifikasi-trigger-badge {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  display: grid;
+  min-width: 20px;
+  height: 20px;
+  place-items: center;
+  border: 2px solid #ffffff;
+  border-radius: 999px;
+  padding: 0 5px;
+  background: #d92d20;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.notifikasi-inbox {
+  margin-top: 22px;
+  border-top: 1px solid #eaecf0;
+  padding-top: 18px;
+}
+
+.notifikasi-inbox-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.notifikasi-inbox-head h3 {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: 1rem;
+}
+
+.notifikasi-inbox-head span,
+.notifikasi-inbox-hint,
+.notifikasi-inbox-empty {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.notifikasi-inbox-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+  overflow: hidden;
+}
+
+.notifikasi-inbox-item {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  border: 1px solid #eaecf0;
+  border-radius: 14px;
+  background: var(--color-surface);
+  padding: 6px;
+  transition: transform 180ms ease-out;
+  touch-action: pan-y;
+}
+
+.notifikasi-inbox-item.is-unread {
+  border-color: #b2ddff;
+  background: #eff8ff;
+}
+
+.notifikasi-inbox-open {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 3px;
+  border: 0;
+  background: transparent;
+  padding: 8px;
+  color: var(--color-ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.notifikasi-inbox-title {
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.notifikasi-inbox-body {
+  color: var(--color-muted);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.notifikasi-inbox-time {
+  color: #175cd3;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.notifikasi-inbox-dismiss {
+  flex: 0 0 auto;
+  width: 40px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.notifikasi-undo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  border-radius: 12px;
+  background: #101828;
+  padding: 12px 14px;
+  color: #ffffff;
+}
+
+.notifikasi-undo button {
+  border: 0;
+  background: transparent;
+  color: #84caff;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.notifikasi-inbox-hint {
+  margin: 10px 0 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notifikasi-inbox-item {
+    transition: none;
+  }
+}
+
 @media (max-width: 560px) {
-  .notifikasi-trigger span:not(.notifikasi-trigger-dot) {
+  .notifikasi-trigger span:not(.notifikasi-trigger-dot):not(.notifikasi-trigger-badge) {
     display: none;
   }
 

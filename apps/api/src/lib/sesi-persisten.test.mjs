@@ -133,7 +133,7 @@ check("middleware loadSession meng-await getSessionFromRequest", middlewareSrc.i
 const journal = JSON.parse(
   readFileSync(new URL("../../../../packages/db/migrations/meta/_journal.json", import.meta.url), "utf8"),
 );
-check("jurnal migrasi 26 entri", journal.entries.length === 26, `got ${journal.entries.length}`);
+check("jurnal migrasi 27 entri", journal.entries.length === 27, `got ${journal.entries.length}`);
 const entry0019 = journal.entries[19];
 check("entri 0019_sesi_persisten tetap di idx 19", entry0019.tag === "0019_sesi_persisten" && entry0019.idx === 19, JSON.stringify(entry0019));
 

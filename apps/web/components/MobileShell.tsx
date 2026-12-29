@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 // Shell mobile fase 1 (calon v1.1.1): fondasi rasa aplikasi native
 // tanpa mengubah desktop. Keyboard virtual tidak boleh ditutupi
@@ -93,4 +93,89 @@ export function MobileScrollMemory({ storageKey }: { storageKey: string }) {
   }, [storageKey]);
 
   return null;
+}
+
+// Bottom sheet fase 2: pegangan geser ke bawah untuk menutup, ketuk
+// latar, tombol tutup, dan Escape. Gulir latar dikunci selama sheet
+// terbuka; fokus awal pindah ke tombol tutup agar pembaca layar dan
+// keyboard langsung berada di dalam dialog.
+export function MobileBottomSheet({
+  open,
+  title,
+  onClose,
+  children,
+}: {
+  open: boolean;
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const [dragY, setDragY] = useState(0);
+  const [dragStartY, setDragStartY] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setDragY(0);
+    setDragStartY(null);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    const focusTimer = window.setTimeout(() => {
+      document.querySelector<HTMLButtonElement>(".mobile-bottom-sheet-close")?.focus();
+    }, 0);
+    return () => {
+      window.clearTimeout(focusTimer);
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  return (
+    <div className="mobile-bottom-sheet-overlay" onClick={onClose}>
+      <section
+        className="mobile-bottom-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        style={{ transform: `translateY(${dragY}px)` }}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div
+          className="mobile-bottom-sheet-handle"
+          aria-hidden="true"
+          onPointerDown={(event) => {
+            setDragStartY(event.clientY);
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }}
+          onPointerMove={(event) => {
+            if (dragStartY === null) return;
+            setDragY(Math.max(0, event.clientY - dragStartY));
+          }}
+          onPointerUp={() => {
+            if (dragY > 90) onClose();
+            setDragStartY(null);
+            setDragY(0);
+          }}
+          onPointerCancel={() => {
+            setDragStartY(null);
+            setDragY(0);
+          }}
+        >
+          <span />
+        </div>
+        <div className="mobile-bottom-sheet-header">
+          <h2>{title}</h2>
+          <button type="button" className="modal-close mobile-bottom-sheet-close" onClick={onClose} aria-label="Tutup">
+            ×
+          </button>
+        </div>
+        <div className="mobile-bottom-sheet-body">{children}</div>
+      </section>
+    </div>
+  );
 }

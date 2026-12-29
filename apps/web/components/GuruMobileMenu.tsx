@@ -36,6 +36,8 @@ export function GuruMobileMenu({
   onOpenJournal: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [dragY, setDragY] = useState(0);
+  const [dragStartY, setDragStartY] = useState<number | null>(null);
   const badgeLabel = journalFabBadgeLabel(unreviewedTotal);
   const fabLabel = badgeLabel === null
     ? "Menu lainnya"
@@ -77,11 +79,35 @@ export function GuruMobileMenu({
         <div className="guru-mobile-sheet-overlay" onClick={() => setOpen(false)}>
           <div
             className="guru-mobile-sheet"
+            style={{ transform: `translateY(${dragY}px)` }}
             role="dialog"
             aria-modal="true"
             aria-label="Menu lainnya"
             onClick={(event) => event.stopPropagation()}
           >
+            <div
+              className="mobile-bottom-sheet-handle"
+              aria-hidden="true"
+              onPointerDown={(event) => {
+                setDragStartY(event.clientY);
+                event.currentTarget.setPointerCapture(event.pointerId);
+              }}
+              onPointerMove={(event) => {
+                if (dragStartY === null) return;
+                setDragY(Math.max(0, event.clientY - dragStartY));
+              }}
+              onPointerUp={() => {
+                if (dragY > 90) setOpen(false);
+                setDragStartY(null);
+                setDragY(0);
+              }}
+              onPointerCancel={() => {
+                setDragStartY(null);
+                setDragY(0);
+              }}
+            >
+              <span />
+            </div>
             <div className="guru-mobile-sheet-header">
               <h2 className="guru-mobile-sheet-title">Menu lainnya</h2>
               <button type="button" className="modal-close" onClick={() => setOpen(false)} aria-label="Tutup menu">

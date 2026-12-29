@@ -4025,6 +4025,104 @@ button.wizard-library-link {
   right: calc(50% - 28px);
 }
 
+/* Bottom sheet fase 2 (detail materi/penugasan murid). Hanya dibuka
+   dari ketukan kartu pada viewport mobile; desktop tetap navigasi
+   langsung. */
+.mobile-bottom-sheet-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(16, 24, 40, 0.55);
+}
+
+.mobile-bottom-sheet {
+  width: 100%;
+  max-height: min(86dvh, 720px);
+  overflow-y: auto;
+  border-radius: 24px 24px 0 0;
+  background: var(--color-surface);
+  padding: 8px max(20px, env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  box-shadow: 0 -18px 48px rgba(16, 24, 40, 0.24);
+  animation: mobile-bottom-sheet-up 220ms ease-out;
+  transition: transform 180ms ease-out;
+  touch-action: pan-y;
+}
+
+.mobile-bottom-sheet-handle {
+  display: grid;
+  min-height: 28px;
+  place-items: center;
+  cursor: grab;
+  touch-action: none;
+}
+
+.mobile-bottom-sheet-handle span {
+  width: 44px;
+  height: 5px;
+  border-radius: 999px;
+  background: #d0d5dd;
+}
+
+.mobile-bottom-sheet-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.mobile-bottom-sheet-header h2 {
+  margin: 0;
+  font-size: 21px;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.mobile-bottom-sheet-body {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.mobile-sheet-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mobile-sheet-meta span {
+  border-radius: 999px;
+  padding: 6px 10px;
+  background: #eff4ff;
+  color: #1849a9;
+  font-size: 12.5px;
+  font-weight: 750;
+}
+
+.mobile-sheet-description {
+  margin: 0;
+  color: var(--color-muted);
+  line-height: 1.55;
+}
+
+.mobile-sheet-action {
+  width: 100%;
+  min-height: 50px;
+  justify-content: center;
+}
+
+@keyframes mobile-bottom-sheet-up {
+  from {
+    opacity: 0.55;
+    transform: translateY(32px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @media (max-width: 760px) {
   .mobile-shell {
     min-height: 100dvh;
@@ -4150,6 +4248,48 @@ button.wizard-library-link {
   .mobile-skeleton-card {
     min-height: 124px;
   }
+
+  /* Fase 2 scroll snap: kartu materi terkini dan baris chip/tab
+     berhenti rapi pada awal item berikutnya, dengan sedikit item
+     berikutnya terlihat sebagai petunjuk geser. */
+  .mobile-snap-row {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    padding: 2px 2px 12px;
+    scroll-padding-inline: 2px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .mobile-snap-row::-webkit-scrollbar,
+  .mobile-shell .topic-chip-row::-webkit-scrollbar,
+  .mobile-shell .hasil-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mobile-snap-row > .mcard {
+    flex: 0 0 min(86%, 340px);
+    scroll-snap-align: start;
+  }
+
+  .mobile-shell .topic-chip-row,
+  .mobile-shell .hasil-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    scroll-padding-inline: 2px;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .mobile-shell .topic-chip-row > *,
+  .mobile-shell .hasil-tabs > * {
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -4159,8 +4299,13 @@ button.wizard-library-link {
 
   .murid-bottom-nav,
   .wizard-theme-guru .wizard-sidebar,
-  .guru-mobile-fab {
+  .guru-mobile-fab,
+  .mobile-bottom-sheet {
     transition: none;
+  }
+
+  .mobile-bottom-sheet {
+    animation: none;
   }
 }
 
@@ -4662,8 +4807,9 @@ button.wizard-library-link {
     width: 100%;
     border-radius: 18px 18px 0 0;
     background: var(--color-surface);
-    padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+    padding: 8px 16px calc(14px + env(safe-area-inset-bottom));
     animation: guru-sheet-up 0.22s ease-out;
+    transition: transform 180ms ease-out;
   }
 
   .guru-mobile-sheet-header {

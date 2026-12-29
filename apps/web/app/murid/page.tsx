@@ -22,7 +22,7 @@ import { disablePushNotificationsForLogout } from "../../lib/notifications";
 import { Modal } from "../../components/Modal";
 import { InstructionText } from "../../components/InstructionText";
 import { MuridBottomNav, type MuridTab } from "../../components/MuridBottomNav";
-import { DashboardSkeleton, MobileScrollMemory } from "../../components/MobileShell";
+import { DashboardSkeleton, MobileBottomSheet, MobileScrollMemory } from "../../components/MobileShell";
 
 type ClassSummary = {
   id: number;
@@ -317,6 +317,8 @@ export default function MuridPage() {
   // kelompok + arsip + hero, didedupe per id, lalu diurut updated_at
   // menurun: modul yang paling baru diterbitkan/diperbarui di atas.
   const [materialsExpanded, setMaterialsExpanded] = useState(false);
+  const [selectedModule, setSelectedModule] = useState<GuidedModule<MaterialCardData> | null>(null);
+  const [selectedAssignment, setSelectedAssignment] = useState<AssignmentSummary | null>(null);
   const recentModules = (() => {
     const recentPlan = planGuidedMaterials(materialInputs, "semua", "");
     const byId = new Map<number, GuidedModule<MaterialCardData>>();
@@ -849,9 +851,9 @@ export default function MuridPage() {
               {currentAssignment ? (
                 <>
                   {currentAssignment.locked ? (
-                    <LockedAssignmentCard assignment={currentAssignment} />
+                    <LockedAssignmentCard assignment={currentAssignment} onSelect={setSelectedAssignment} />
                   ) : (
-                    <AssignmentCard assignment={currentAssignment} />
+                    <AssignmentCard assignment={currentAssignment} onSelect={setSelectedAssignment} />
                   )}
                   {pagerAssignments.length > 1 ? (
                     <nav className="assignment-pager" aria-label="Navigasi tugas">
@@ -897,9 +899,9 @@ export default function MuridPage() {
                       </button>
                     ) : null}
                   </div>
-                  <div className="content-list">
+                  <div className="content-list mobile-snap-row">
                     {recentModules.map((module) => (
-                      <GuidedModuleCard key={module.id} module={module} inArchive={module.materialCompleted} />
+                      <GuidedModuleCard key={module.id} module={module} inArchive={module.materialCompleted} onSelect={setSelectedModule} />
                     ))}
                   </div>
                 </div>
@@ -964,7 +966,7 @@ export default function MuridPage() {
                             </div>
                             <div className="content-list">
                               {section.modules.map((module) => (
-                                <GuidedModuleCard key={module.id} module={module} />
+                                <GuidedModuleCard key={module.id} module={module} onSelect={setSelectedModule} />
                               ))}
                             </div>
                           </div>
@@ -985,7 +987,7 @@ export default function MuridPage() {
                           {archiveOpen ? (
                             <div className="content-list">
                               {guidedPlan.archive.map((module) => (
-                                <GuidedModuleCard key={module.id} module={module} inArchive />
+                                <GuidedModuleCard key={module.id} module={module} inArchive onSelect={setSelectedModule} />
                               ))}
                             </div>
                           ) : null}
@@ -1000,6 +1002,20 @@ export default function MuridPage() {
 
         </section>
       </div>
+      <MobileBottomSheet
+        open={selectedModule !== null}
+        title={selectedModule?.title ?? "Detail materi"}
+        onClose={() => setSelectedModule(null)}
+      >
+        {selectedModule ? <ModuleSheetContent module={selectedModule} /> : null}
+      </MobileBottomSheet>
+      <MobileBottomSheet
+        open={selectedAssignment !== null}
+        title={selectedAssignment?.title ?? "Detail penugasan"}
+        onClose={() => setSelectedAssignment(null)}
+      >
+        {selectedAssignment ? <AssignmentSheetContent assignment={selectedAssignment} /> : null}
+      </MobileBottomSheet>
       <Suspense fallback={null}>
         <MuridTabUrlSync onSync={setActiveTab} />
       </Suspense>
@@ -1111,7 +1127,7 @@ function MaterialHero({ plan }: { plan: GuidedMaterialsPlan<MaterialCardData> })
 // berpenanda "✓ Tuntas" dan varian arsipnya sedikit lebih redup,
 // tetap tautan untuk dibaca ulang. Modul isi hero berlencana
 // "Giliranmu" dan label ATP tetap tampil sebagai lencana kecil.
-function GuidedModuleCard({ module, inArchive = false }: { module: GuidedModule<MaterialCardData>; inArchive?: boolean }) {
+function GuidedModuleCard({ module, inArchive = false, onSelect }: { module: GuidedModule<MaterialCardData>; inArchive?: boolean; onSelect?: (module: GuidedModule<MaterialCardData>) => void }) {
   const palette = paletteForGroup(module.topicGroup);
   const minutes = readingMinutes(module.word_count);
   const metaText = [
@@ -1158,12 +1174,33 @@ function GuidedModuleCard({ module, inArchive = false }: { module: GuidedModule<
       </span>
     </>
   );
+  const openSheetOnMobile = (event: { preventDefault: () => void }) => {
+    if (!onSelect || !window.matchMedia("(max-width: 760px)").matches) return false;
+    event.preventDefault();
+    onSelect(module);
+    return true;
+  };
   return module.locked ? (
-    <article className={className} style={style}>
+    <article
+      className={className}
+      style={style}
+      role={onSelect ? "button" : undefined}
+      tabIndex={onSelect ? 0 : undefined}
+      aria-label={onSelect ? `Lihat detail materi terkunci: ${module.title}` : undefined}
+      onClick={(event) => { openSheetOnMobile(event); }}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") openSheetOnMobile(event);
+      }}
+    >
       {body}
     </article>
   ) : (
-    <Link href={`/murid/modules/${module.id}`} className={className} style={style}>
+    <Link
+      href={`/murid/modules/${module.id}`}
+      className={className}
+      style={style}
+      onClick={(event) => { openSheetOnMobile(event); }}
+    >
       {body}
     </Link>
   );
@@ -1174,9 +1211,23 @@ function GuidedModuleCard({ module, inArchive = false }: { module: GuidedModule<
 // BUKAN tautan dan tanpa tombol buka materi/LKPD, karena server pun
 // menolak aksesnya sampai penghambat selesai. Murid berpindah ke
 // tugas penghambat lewat lingkaran navigasi di bawah kartu.
-function LockedAssignmentCard({ assignment }: { assignment: AssignmentSummary }) {
+function LockedAssignmentCard({ assignment, onSelect }: { assignment: AssignmentSummary; onSelect?: (assignment: AssignmentSummary) => void }) {
   return (
-    <article className="content-card assignment-card--locked" aria-label={`Penugasan terkunci: ${assignment.title}`}>
+    <article
+      className="content-card assignment-card--locked"
+      aria-label={`Penugasan terkunci: ${assignment.title}`}
+      role={onSelect ? "button" : undefined}
+      tabIndex={onSelect ? 0 : undefined}
+      onClick={() => {
+        if (onSelect && window.matchMedia("(max-width: 760px)").matches) onSelect(assignment);
+      }}
+      onKeyDown={(event) => {
+        if ((event.key === "Enter" || event.key === " ") && onSelect && window.matchMedia("(max-width: 760px)").matches) {
+          event.preventDefault();
+          onSelect(assignment);
+        }
+      }}
+    >
       <span className="assignment-locked-badge">🔒 Terkunci</span>
       <strong>{assignment.title}</strong>
       {assignment.atp_label ? <span className="content-label">{assignment.atp_label}</span> : null}
@@ -1192,7 +1243,7 @@ function LockedAssignmentCard({ assignment }: { assignment: AssignmentSummary })
   );
 }
 
-function AssignmentCard({ assignment }: { assignment: AssignmentSummary }) {
+function AssignmentCard({ assignment, onSelect }: { assignment: AssignmentSummary; onSelect?: (assignment: AssignmentSummary) => void }) {
   // Checklist langkah dari bukti server pada payload kartu: ketuntasan
   // materi + exit ticket datang sebagai field /murid/today, status LKPD
   // mengikuti progres kartu (attempt efektif — kelompok memakai attempt
@@ -1216,6 +1267,12 @@ function AssignmentCard({ assignment }: { assignment: AssignmentSummary }) {
     <Link
       href={`/murid/assignments/${assignment.id}`}
       className={`content-card content-link${reminder.level === "mendesak" ? " assignment-card--mendesak" : ""}`}
+      onClick={(event) => {
+        if (onSelect && window.matchMedia("(max-width: 760px)").matches) {
+          event.preventDefault();
+          onSelect(assignment);
+        }
+      }}
     >
       <strong>{assignment.title}</strong>
       {assignment.work_mode === "kelompok" ? (
@@ -1265,4 +1322,80 @@ function AssignmentCard({ assignment }: { assignment: AssignmentSummary }) {
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+}
+
+// Isi bottom sheet fase 2. Data yang ditampilkan hanya ringkasan
+// yang sudah ada pada kartu; membuka materi/penugasan tetap lewat
+// halaman tujuan yang sama seperti desktop.
+function ModuleSheetContent({ module }: { module: GuidedModule<MaterialCardData> }) {
+  const minutes = readingMinutes(module.word_count);
+  const meta = [
+    module.atpLabel,
+    module.subject,
+    guidedGroupName(module.topicGroup),
+    module.materialCompleted ? "✓ Tuntas" : module.locked ? "🔒 Terkunci" : "Siap dibaca",
+    module.block_count > 0 ? `${module.block_count} blok` : null,
+    minutes !== null ? `±${minutes} menit` : null,
+  ].filter((part): part is string => part !== null && part !== "");
+  return (
+    <>
+      <div className="mobile-sheet-meta">
+        {meta.map((item) => <span key={item}>{item}</span>)}
+      </div>
+      <p className="mobile-sheet-description">{module.description ?? "Materi pembelajaran SIMAK."}</p>
+      {module.locked ? (
+        <p className="assignment-locked-note">
+          🔒 Terkunci{module.lockedByTitle ? <> — selesaikan dulu: <strong>{module.lockedByTitle}</strong></> : ""}
+        </p>
+      ) : (
+        <Link href={`/murid/modules/${module.id}`} className="button mobile-sheet-action">
+          Buka materi
+        </Link>
+      )}
+    </>
+  );
+}
+
+function AssignmentSheetContent({ assignment }: { assignment: AssignmentSummary }) {
+  const steps = planAssignmentSteps({
+    hasModule: assignment.module_id !== null,
+    materialCompleted: assignment.material_completed,
+    hasWorksheet: assignment.worksheet_id !== null,
+    worksheetStatus: assignment.worksheet_id !== null ? worksheetStatusFromProgress(assignment.progress) : null,
+    hasExitTicket: true,
+    exitTicketSubmitted: assignment.exit_ticket_submitted,
+  });
+  const nextStep = steps.find((step) => !step.done);
+  const meta = [
+    assignment.atp_label,
+    assignment.work_mode === "kelompok" ? `👥 Kelompok${assignment.group ? ` · ${assignment.group.name}` : ""}` : "Individu",
+    `Status: ${submissionStatusLabel(assignment.progress)}`,
+    `Batas ${formatDate(assignment.due_at)}`,
+  ].filter((part): part is string => part !== null && part !== "");
+  return (
+    <>
+      <div className="mobile-sheet-meta">
+        {meta.map((item) => <span key={item}>{item}</span>)}
+      </div>
+      {assignment.instructions ? (
+        <InstructionText text={assignment.instructions} className="mobile-sheet-description" />
+      ) : (
+        <p className="mobile-sheet-description">Buka detail penugasan untuk mulai.</p>
+      )}
+      {assignment.locked ? (
+        <p className="assignment-locked-note">
+          🔒 Terkunci{assignment.locked_by_title ? <> — selesaikan dulu: <strong>{assignment.locked_by_title}</strong></> : ""}
+        </p>
+      ) : (
+        <>
+          <p className="mobile-sheet-description">
+            {nextStep ? <>Langkah berikutnya: <strong>{nextStep.label}</strong>{nextStep.hint ? ` — ${nextStep.hint}` : ""}</> : "Semua langkah selesai ✓"}
+          </p>
+          <Link href={`/murid/assignments/${assignment.id}`} className="button mobile-sheet-action">
+            Buka penugasan
+          </Link>
+        </>
+      )}
+    </>
+  );
 }

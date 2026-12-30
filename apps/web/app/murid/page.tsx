@@ -416,6 +416,7 @@ export default function MuridPage() {
   }
 
   useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("gabung") === "kelas") setJoinOpen(true);
     void load();
     if (window.matchMedia("(max-width: 760px)").matches) setMaterialsExpanded(true);
   }, []);
@@ -687,6 +688,24 @@ export default function MuridPage() {
                   )}
                 </section>
 
+                <section id="gabung-kelas" className="murid-join-mobile" aria-label="Kelas saya">
+                  <div>
+                    <strong>Kelas saya</strong>
+                    <span>{data.classes.length ? data.classes.map((kelas) => `${kelas.name} · ${kelas.subject}`).join(" · ") : "Belum ada kelas"}</span>
+                  </div>
+                  {!joinOpen ? <button type="button" onClick={() => setJoinOpen(true)}>+ Gabung kelas</button> : null}
+                  {joinOpen ? (
+                    <form onSubmit={joinClass} className="murid-join-mobile-form">
+                      <label htmlFor="join-code-mobile">Kode gabung dari guru</label>
+                      <div>
+                        <input id="join-code-mobile" value={joinCode} onChange={(event) => setJoinCode(event.target.value.toUpperCase())} placeholder="Masukkan kode kelas" maxLength={12} required />
+                        <button type="submit" disabled={joining}>{joining ? "..." : "Gabung"}</button>
+                      </div>
+                      <button type="button" className="murid-join-mobile-close" onClick={() => setJoinOpen(false)}>Tutup</button>
+                    </form>
+                  ) : null}
+                </section>
+
                 <div className="mockup-section-head">
                   <h3>Materi untukmu</h3>
                   <span>Geser menyamping</span>
@@ -742,7 +761,7 @@ export default function MuridPage() {
                   )}
                   <div className="murid-home-card-side kelas-ringkas-side">
                     <MuridSectionChipPill chip={kelasSectionChip} />
-                    {data.classes.length > 0 && !joinOpen ? (
+                    {!joinOpen ? (
                       <button type="button" className="button button-secondary join-class-trigger kelas-ringkas-join" onClick={() => setJoinOpen(true)}>
                         + Gabung kelas
                       </button>
@@ -766,11 +785,9 @@ export default function MuridPage() {
                         {joining ? "..." : "Gabung"}
                       </button>
                     </div>
-                    {data.classes.length > 0 ? (
-                      <button type="button" className="button button-secondary join-class-close" onClick={() => setJoinOpen(false)}>
-                        Tutup
-                      </button>
-                    ) : null}
+                    <button type="button" className="button button-secondary join-class-close" onClick={() => setJoinOpen(false)}>
+                      Tutup
+                    </button>
                   </form>
                 ) : null}
                 {data.classes.length === 0 ? (

@@ -71,8 +71,8 @@ import { LibraryPanel } from "../../components/LibraryPanel";
 import { KurikulumPanel } from "../../components/KurikulumPanel";
 import { JurnalGuruPanel } from "../../components/JurnalGuruPanel";
 import { StudentNameBadge } from "../../components/StudentNameBadge";
-import { GuruMobileMenu } from "../../components/GuruMobileMenu";
-import { DashboardSkeleton, MobileHeaderShrinkGuard, MobileKeyboardGuard, MobileScrollMemory, rememberMobileScroll } from "../../components/MobileShell";
+import { GuruMobileNav, type GuruCreateKind, type GuruMobileTab } from "../../components/GuruMobileNav";
+import { DashboardSkeleton, MobileBottomSheet, MobileHeaderShrinkGuard, MobileKeyboardGuard, MobileScrollMemory, rememberMobileScroll } from "../../components/MobileShell";
 import type { GuruJournalOverviewData } from "../../lib/jurnal";
 import { PemilihCepat } from "../../components/PemilihCepat";
 import { groupModulesForPicker, orderWorksheetsForPairing } from "../../lib/pemilih-cepat";
@@ -109,6 +109,8 @@ import {
   type TopicGroupListEntry,
 } from "../../lib/kelompok-materi";
 import { distinctTopicGroups, tpReportPath } from "../../lib/rekap-tp";
+import { MuridThemeHeaderButton } from "../../components/MuridTheme";
+import { journalFabBadgeLabel } from "../../lib/jurnal";
 
 type ModuleSummary = {
   id: number;
@@ -679,6 +681,21 @@ export default function GuruPage() {
   // menampilkan keadaan terakhir langkah itu persis.
   const [guruView, setGuruView] = useState<"langkah" | "perpustakaan" | "kurikulum" | "jurnal">("langkah");
   const langkahTampil = guruView === "langkah";
+  // Shell mobile seperti mockup halaman guru (pola murid): tab bawah
+  // Beranda/Materi/Tugas/Hasil/Profil dipetakan ke langkah + tampilan
+  // yang sudah ada — Materi menggabungkan langkah materi+LKPD lewat
+  // segmented control, Kelas/Perpustakaan/CP & ATP/Jurnal/Pengaturan
+  // hidup di bawah Profil. Desktop tidak memakai state ini (wizard
+  // lama utuh); state hanya menentukan panel mana yang tampil ≤760px.
+  const [guruMobileTab, setGuruMobileTab] = useState<GuruMobileTab>("beranda");
+  const [guruMateriSegment, setGuruMateriSegment] = useState<"materi" | "lkpd">("materi");
+  const [guruProfilView, setGuruProfilView] = useState<"menu" | "kelas" | "pengaturan">("menu");
+  const [createWorksheetOpen, setCreateWorksheetOpen] = useState(false);
+  const [berandaDetail, setBerandaDetail] = useState<
+    | { kind: "materi"; module: ModuleSummary }
+    | { kind: "lkpd"; worksheet: WorksheetSummary }
+    | null
+  >(null);
   // Kartu sambutan guru (Langkah 1): nama + penanda tutup datang dari
   // /auth/me saat loadModules. welcomeDismissedAt bertiga-keadaan:
   // undefined = belum dimuat (kartu jangan dirender dulu, agar guru
@@ -985,6 +1002,7 @@ export default function GuruPage() {
     setGuruView("langkah");
     setGuruStep(4);
     setHasilTab(row.pantauTab);
+    setGuruMobileTab("hasil");
   }
 
   function bukaPerhatianTerbuka(item: AttentionViewItem) {
@@ -992,8 +1010,10 @@ export default function GuruPage() {
     if (item.target === "nilai") {
       setGuruStep(4);
       setHasilTab("nilai");
+      setGuruMobileTab("hasil");
     } else {
       setGuruStep(3);
+      setGuruMobileTab("tugas");
     }
   }
 
@@ -1001,6 +1021,7 @@ export default function GuruPage() {
     setAssignmentStatusFilter("terbit");
     setGuruView("langkah");
     setGuruStep(3);
+    setGuruMobileTab("tugas");
   }
 
   // Seksi arsip terbuka otomatis bila pencarian menyisakan LKPD arsip,
@@ -1218,6 +1239,97 @@ export default function GuruPage() {
     visibleRekapAssignments.filter((assignment) => matchesGradingFilter(assignment, rekapGradingFilter)),
   );
 
+  // --- Shell mobile guru: pemetaan tab mockup ke langkah lama -------
+  function scrollGuruMobileTop() {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function syncMobileFromStep(step: number) {
+    if (step === 0) { setGuruMobileTab("materi"); setGuruMateriSegment("materi"); }
+    else if (step === 1) { setGuruMobileTab("materi"); setGuruMateriSegment("lkpd"); }
+    else if (step === 2) { setGuruMobileTab("profil"); setGuruProfilView("kelas"); }
+    else if (step === 3) setGuruMobileTab("tugas");
+    else setGuruMobileTab("hasil");
+  }
+
+  function goGuruMobileTab(tab: GuruMobileTab) {
+    rememberMobileScroll(`guru:${guruStep}`);
+    setGuruMobileTab(tab);
+    if (tab === "beranda") {
+      setGuruView("langkah");
+    } else if (tab === "materi") {
+      setGuruView("langkah");
+      setGuruStep(guruMateriSegment === "materi" ? 0 : 1);
+    } else if (tab === "tugas") {
+      setGuruView("langkah");
+      setGuruStep(3);
+    } else if (tab === "hasil") {
+      setGuruView("langkah");
+      setGuruStep(4);
+    } else {
+      setGuruView("langkah");
+      setGuruProfilView("menu");
+    }
+    scrollGuruMobileTop();
+  }
+
+  function goGuruMateriSegment(segment: "materi" | "lkpd") {
+    setGuruMateriSegment(segment);
+    setGuruMobileTab("materi");
+    setGuruView("langkah");
+    setGuruStep(segment === "materi" ? 0 : 1);
+  }
+
+  function openGuruProfilKelas() {
+    setGuruMobileTab("profil");
+    setGuruProfilView("kelas");
+    setGuruView("langkah");
+    setGuruStep(2);
+    scrollGuruMobileTop();
+  }
+
+  function openGuruPengaturan() {
+    setGuruMobileTab("profil");
+    setGuruProfilView("pengaturan");
+    setGuruView("langkah");
+    scrollGuruMobileTop();
+  }
+
+  function openGuruNotifications() {
+    window.dispatchEvent(new Event("simak-open-notifications"));
+  }
+
+  // FAB "+": sheet buat baru mengarah ke formulir asli tiap area dan
+  // membukanya bila state memungkinkan (materi/LKPD/kelas punya saklar
+  // formulir; penugasan membuka <details> formulirnya).
+  function createGuruMobile(kind: GuruCreateKind) {
+    if (kind === "materi") {
+      goGuruMateriSegment("materi");
+      setShowCreateModule(true);
+    } else if (kind === "lkpd") {
+      goGuruMateriSegment("lkpd");
+      setCreateWorksheetOpen(true);
+    } else if (kind === "penugasan") {
+      setGuruMobileTab("tugas");
+      setGuruView("langkah");
+      setGuruStep(3);
+      window.requestAnimationFrame(() => {
+        if (assignmentFormRef.current) assignmentFormRef.current.open = true;
+      });
+    } else {
+      openGuruProfilKelas();
+      setCreateClassOpen(true);
+    }
+    scrollGuruMobileTop();
+  }
+
+  function tugaskanDariBeranda(moduleId: number | null, worksheetId: number | null) {
+    if (moduleId !== null) setSelectedId(moduleId);
+    if (worksheetId !== null) setSelectedWorksheetId(worksheetId);
+    setBerandaDetail(null);
+    createGuruMobile("penugasan");
+  }
+
   // Membuka satu draf (hasil salinan Perpustakaan Bersama) di langkahnya:
   // modul di Langkah 1, LKPD di Langkah 2, hanya bila drafnya memang ada
   // di daftar yang termuat. Dipakai bersama oleh tautan dalam
@@ -1233,11 +1345,15 @@ export default function GuruPage() {
       if (!moduleList.some((module) => module.id === id)) return false;
       setSelectedId(id);
       setGuruStep(0);
+      setGuruMobileTab("materi");
+      setGuruMateriSegment("materi");
       return true;
     }
     if (!worksheetList.some((worksheet) => worksheet.id === id)) return false;
     setSelectedWorksheetId(id);
     setGuruStep(1);
+    setGuruMobileTab("materi");
+    setGuruMateriSegment("lkpd");
     return true;
   }
 
@@ -1246,6 +1362,7 @@ export default function GuruPage() {
   function openLibraryView() {
     setLibraryMounted(true);
     setGuruView("perpustakaan");
+    setGuruMobileTab("profil");
   }
 
   // Daftar CP & ATP dibuka dengan cara yang sama: tampilan bilah kanan
@@ -1253,6 +1370,7 @@ export default function GuruPage() {
   function openCurriculumView() {
     setKurikulumMounted(true);
     setGuruView("kurikulum");
+    setGuruMobileTab("profil");
   }
 
   // Jurnal Belajar dibuka dengan cara yang sama pula (Hub Murid
@@ -1260,6 +1378,7 @@ export default function GuruPage() {
   function openJournalView() {
     setJurnalMounted(true);
     setGuruView("jurnal");
+    setGuruMobileTab("profil");
   }
 
   // Kartu sambutan ditutup guru: kartu langsung hilang (optimistis)
@@ -3927,8 +4046,40 @@ export default function GuruPage() {
     ? resolveEffectiveRuasTarget({ ruasQuizUrl: ruasImportAssignment.ruas_quiz_url, ruasTopicId: ruasImportAssignment.ruas_topic_id, ruasSubjectId: ruasImportAssignment.ruas_subject_id })
     : null;
 
+  // Judul/subjudul header mobile mengikuti tab mockup; desktop tetap
+  // "Ruang kerja guru". Turunan Beranda/Profil semuanya dari state
+  // asli halaman ini.
+  const guruMobileHeading = guruView === "perpustakaan"
+    ? { title: "Perpustakaan Bersama", subtitle: "Materi & LKPD dari guru lain" }
+    : guruView === "kurikulum"
+      ? { title: "CP & ATP", subtitle: "Capaian dan alur tujuan pembelajaran" }
+      : guruView === "jurnal"
+        ? { title: "Jurnal Belajar", subtitle: "Refleksi harian murid untuk dibaca dan dibimbing" }
+        : guruMobileTab === "beranda"
+          ? { title: "Beranda", subtitle: teacherName ? `Halo, ${teacherName}` : "Ruang guru SIMAK" }
+          : guruMobileTab === "materi"
+            ? { title: "Materi", subtitle: guruMateriSegment === "materi" ? "Bangun materi dan susun isinya" : "Siapkan LKPD dan soalnya" }
+            : guruMobileTab === "tugas"
+              ? { title: "Tugas", subtitle: "Terbitkan tugas ke kelas tujuan" }
+              : guruMobileTab === "hasil"
+                ? { title: "Hasil", subtitle: "Nilai dan pantau rekap belajar murid" }
+                : guruProfilView === "kelas"
+                  ? { title: "Kelas saya", subtitle: "Atur kelas tujuan penugasan" }
+                  : guruProfilView === "pengaturan"
+                    ? { title: "Pengaturan", subtitle: "Notifikasi dan panduan ruang guru" }
+                    : { title: "Profil", subtitle: teacherName || "Ruang guru SIMAK" };
+  const guruHasilBadge = ungradedBadgeCount + integrityAlerts.length;
+  const guruAttentionTotal = guruHasilBadge + terbukaAttention.length;
+  const guruRecentRail = [
+    ...modules.map((module) => ({ kind: "materi" as const, id: module.id, title: module.title, meta: `${module.subject} · ${module.status}`, updatedAt: module.updated_at, module })),
+    ...worksheets.map((worksheet) => ({ kind: "lkpd" as const, id: worksheet.id, title: worksheet.title, meta: `LKPD · ${worksheet.status} · ${worksheet.submitted_count} terkumpul`, updatedAt: worksheet.updated_at, worksheet })),
+  ].sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()).slice(0, 8);
+  const guruStudentTotal = new Set(activeClasses.flatMap((kelas) => (kelas.members ?? []).map((member) => member.id))).size;
+  const guruInitial = (teacherName.trim().charAt(0) || "G").toUpperCase();
+  const jurnalBadgeLabel = journalFabBadgeLabel(jurnalUnreviewedTotal);
+
   return (
-    <main className="dashboard-shell mobile-shell">
+    <main className="dashboard-shell mobile-shell guru-mobile-shell" data-guru-mobile-tab={guruMobileTab} data-guru-mobile-profil-view={guruProfilView} data-guru-view={guruView}>
       <MobileKeyboardGuard />
       <MobileHeaderShrinkGuard />
       <header className="dashboard-header dashboard-header-guru mobile-sticky-header container">
@@ -3938,10 +4089,11 @@ export default function GuruPage() {
             SIMAK
           </Link>
           <p className="eyebrow" style={{ marginTop: 28 }}>Ruang guru</p>
-          <h1 className="dashboard-title">Ruang kerja guru</h1>
-          <p className="dashboard-subtitle">Susun pembelajaran dari materi hingga rekap hasil dalam langkah yang jelas.</p>
+          <h1 className="dashboard-title"><span className="guru-title-desktop">Ruang kerja guru</span><span className="guru-title-mobile">{guruMobileHeading.title}</span></h1>
+          <p className="dashboard-subtitle"><span className="guru-title-desktop">Susun pembelajaran dari materi hingga rekap hasil dalam langkah yang jelas.</span><span className="guru-title-mobile">{guruMobileHeading.subtitle}</span></p>
         </div>
         <div className="dashboard-actions">
+          <MuridThemeHeaderButton />
           <NotificationSettings />
           <button type="button" onClick={() => void logout()} className="button button-secondary">Keluar</button>
         </div>
@@ -3963,7 +4115,7 @@ export default function GuruPage() {
                 key={step.title}
                 type="button"
                 className={`wizard-step ${langkahTampil && guruStep === index ? "is-active" : ""} ${guruStepComplete[index] ? "is-complete" : ""}`}
-                onClick={() => { rememberMobileScroll(`guru:${guruStep}`); setGuruView("langkah"); setGuruStep(index); }}
+                onClick={() => { rememberMobileScroll(`guru:${guruStep}`); setGuruView("langkah"); setGuruStep(index); syncMobileFromStep(index); }}
                 aria-current={langkahTampil && guruStep === index ? "step" : undefined}
               >
                 <span className="wizard-step-number">{guruStepComplete[index] ? "✓" : index + 1}</span>
@@ -4060,7 +4212,172 @@ export default function GuruPage() {
             </div>
           </div>
 
+          {guruMobileTab === "materi" && langkahTampil ? (
+            <div className="guru-materi-segment" role="group" aria-label="Pilih materi atau LKPD">
+              <button type="button" aria-pressed={guruMateriSegment === "materi"} className={guruMateriSegment === "materi" ? "is-active" : ""} onClick={() => goGuruMateriSegment("materi")}>Materi</button>
+              <button type="button" aria-pressed={guruMateriSegment === "lkpd"} className={guruMateriSegment === "lkpd" ? "is-active" : ""} onClick={() => goGuruMateriSegment("lkpd")}>LKPD</button>
+            </div>
+          ) : null}
+
           <div className="guru-content">
+          <section className="guru-mobile-panel guru-beranda-panel" aria-label="Beranda guru">
+            <div className="guru-attention-card">
+              <div className="guru-attention-head">
+                <strong>Perlu perhatian</strong>
+                <span className="guru-attention-count">{guruAttentionTotal}</span>
+              </div>
+              {guruAttentionTotal === 0 ? (
+                <p className="guru-attention-empty">Tidak ada yang perlu perhatian saat ini. ✓</p>
+              ) : (
+                <div className="guru-attention-list">
+                  {ungradedBadgeCount > 0 ? (
+                    <button type="button" onClick={() => { setHasilTab("nilai"); goGuruMobileTab("hasil"); }}>
+                      <span>{ungradedBadgeCount} lembar menunggu dinilai</span><b>Nilai sekarang ›</b>
+                    </button>
+                  ) : null}
+                  {integrityAlerts.length > 0 ? (
+                    <button type="button" onClick={() => { setHasilTab("integritas"); goGuruMobileTab("hasil"); }}>
+                      <span>{integrityAlerts.length} indikasi integritas perlu ditinjau</span><b>Tinjau ›</b>
+                    </button>
+                  ) : null}
+                  {terbukaAttention.slice(0, 3).map((item) => (
+                    <button key={item.key} type="button" onClick={() => bukaPerhatianTerbuka(item)}>
+                      <span>{item.text}</span><b>{item.actionLabel} ›</b>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="guru-quick-actions" aria-label="Aksi cepat">
+              <button type="button" onClick={() => createGuruMobile("materi")}><span aria-hidden="true">📘</span>Materi baru</button>
+              <button type="button" onClick={() => createGuruMobile("lkpd")}><span aria-hidden="true">📝</span>LKPD baru</button>
+              <button type="button" onClick={() => createGuruMobile("penugasan")}><span aria-hidden="true">🚀</span>Tugas baru</button>
+              <button type="button" onClick={() => createGuruMobile("kelas")}><span aria-hidden="true">👥</span>Kelas baru</button>
+            </div>
+
+            <div className="mockup-section-head">
+              <h3>Materi &amp; LKPD terkini</h3>
+              <button type="button" className="guru-see-all" onClick={() => goGuruMobileTab("materi")}>Lihat semua</button>
+            </div>
+            {guruRecentRail.length === 0 ? (
+              <p className="guru-mobile-empty">Belum ada materi atau LKPD. Buat yang pertama lewat tombol +.</p>
+            ) : (
+              <div className="mobile-snap-row guru-rail">
+                {guruRecentRail.map((item) => (
+                  <button
+                    key={`${item.kind}-${item.id}`}
+                    type="button"
+                    className="guru-rail-card"
+                    onClick={() => setBerandaDetail(item.kind === "materi" ? { kind: "materi", module: item.module } : { kind: "lkpd", worksheet: item.worksheet })}
+                  >
+                    <span className="guru-rail-kind">{item.kind === "materi" ? "MATERI" : "LKPD"}</span>
+                    <strong>{item.title}</strong>
+                    <small>{item.meta}</small>
+                    <small>Diubah {formatDate(item.updatedAt)}</small>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div className="mockup-section-head">
+              <h3>Penugasan terbuka</h3>
+              <button type="button" className="guru-see-all" onClick={() => goGuruMobileTab("tugas")}>Lihat semua</button>
+            </div>
+            {terbukaRows.length === 0 ? (
+              <p className="guru-mobile-empty">Tidak ada penugasan yang sedang terbuka.</p>
+            ) : (
+              <div className="guru-open-list">
+                {terbukaRows.map((row) => (
+                  <article key={row.assignment.id} className="guru-open-card">
+                    <div className="guru-open-main">
+                      <strong>{row.assignment.title}</strong>
+                      <span className={`penugasan-terbuka-chip penugasan-terbuka-chip--${row.chip.tone}`}>{row.chip.label}</span>
+                      <small>{row.targetLabel}{row.groupLabel ? ` · ${row.groupLabel}` : ""}</small>
+                      <small>{row.progressLabel}</small>
+                      <span className="penugasan-terbuka-bar" role="progressbar" aria-valuenow={row.progressPercent} aria-valuemin={0} aria-valuemax={100} aria-label={`Kemajuan pengumpulan ${row.assignment.title}`}>
+                        <span className="penugasan-terbuka-bar-fill" style={{ width: `${row.progressPercent}%` }} />
+                      </span>
+                    </div>
+                    <button type="button" className="guru-open-pantau" onClick={() => pantauPenugasanTerbuka(row)}>Pantau</button>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="guru-mobile-panel guru-profil-panel" aria-label="Profil guru">
+            <div className="guru-profil-identity">
+              <span className="guru-profil-avatar" aria-hidden="true">{guruInitial}</span>
+              <div>
+                <strong>{teacherName || "Guru SIMAK"}</strong>
+                <small>Ruang guru · {activeClasses.length} kelas aktif</small>
+              </div>
+            </div>
+            <div className="guru-profil-stats">
+              <div><strong>{modules.length}</strong><span>Materi</span></div>
+              <div><strong>{worksheets.length}</strong><span>LKPD</span></div>
+              <div><strong>{activeClasses.length}</strong><span>Kelas</span></div>
+              <div><strong>{guruStudentTotal}</strong><span>Murid</span></div>
+            </div>
+            <div className="mockup-settings">
+              <h2>Pengaturan</h2>
+              <div className="mockup-settings-card mockup-profile-menu guru-profil-menu">
+                <button type="button" onClick={openGuruProfilKelas}>
+                  <span aria-hidden="true">👥</span><strong>Kelas saya</strong>
+                  <small>{activeClasses.length} kelas aktif{archivedClasses.length > 0 ? ` · ${archivedClasses.length} diarsipkan` : ""}</small><b aria-hidden="true">›</b>
+                </button>
+                <button type="button" onClick={openLibraryView}>
+                  <span aria-hidden="true">📚</span><strong>Perpustakaan Bersama</strong>
+                  <small>Materi &amp; LKPD dari guru lain</small><b aria-hidden="true">›</b>
+                </button>
+                <button type="button" onClick={openCurriculumView}>
+                  <span aria-hidden="true">🧭</span><strong>CP &amp; ATP</strong>
+                  <small>Capaian &amp; alur tujuan pembelajaran</small><b aria-hidden="true">›</b>
+                </button>
+                <button type="button" onClick={openJournalView}>
+                  <span aria-hidden="true">✍️</span><strong>Jurnal Belajar</strong>
+                  <small>Refleksi harian murid{jurnalBadgeLabel ? ` · ${jurnalBadgeLabel} belum ditinjau` : ""}</small><b aria-hidden="true">›</b>
+                </button>
+                <button type="button" onClick={openGuruNotifications}>
+                  <span aria-hidden="true">🔔</span><strong>Notifikasi</strong>
+                  <small>Pemberitahuan penugasan dan tenggat</small><b aria-hidden="true">›</b>
+                </button>
+                <button type="button" onClick={openGuruPengaturan}>
+                  <span aria-hidden="true">⚙️</span><strong>Pengaturan</strong>
+                  <small>Notifikasi dan panduan ruang guru</small><b aria-hidden="true">›</b>
+                </button>
+                <button type="button" onClick={() => void logout()}>
+                  <span aria-hidden="true">↩️</span><strong>Keluar</strong>
+                  <small>Keluar dari akun SIMAK di perangkat ini</small><b aria-hidden="true">›</b>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <section className="guru-mobile-panel guru-pengaturan-panel" aria-label="Pengaturan guru">
+            <button type="button" className="guru-back-button" onClick={() => goGuruMobileTab("profil")}>← Profil</button>
+            <div className="mockup-settings">
+              <h2>Pengaturan</h2>
+              <div className="mockup-settings-card mockup-profile-menu guru-profil-menu">
+                <button type="button" onClick={openGuruNotifications}>
+                  <span aria-hidden="true">🔔</span><strong>Notifikasi</strong>
+                  <small>Aktifkan pemberitahuan dan lihat arsipnya</small><b aria-hidden="true">›</b>
+                </button>
+                {panduanUrl ? (
+                  <a href={panduanUrl} target="_blank" rel="noreferrer">
+                    <span aria-hidden="true">📖</span><strong>Panduan singkat</strong>
+                    <small>Panduan awal memakai SIMAK untuk guru</small><b aria-hidden="true">›</b>
+                  </a>
+                ) : null}
+                <button type="button" onClick={() => void logout()}>
+                  <span aria-hidden="true">↩️</span><strong>Keluar</strong>
+                  <small>Keluar dari akun SIMAK di perangkat ini</small><b aria-hidden="true">›</b>
+                </button>
+              </div>
+              <p className="guru-pengaturan-note">Tema gelap/terang diganti lewat tombol matahari/bulan di header.</p>
+            </div>
+          </section>
       <section className="wizard-step-panel module-overview" data-active={langkahTampil && guruStep === 0}>
         {welcomeState === "penuh" || (welcomeState === "ringkas" && welcomeExpanded) ? (
           <div className="sambutan-card">
@@ -4079,7 +4396,7 @@ export default function GuruPage() {
             <ul className="sambutan-checklist">
               {welcomeChecklist(welcomeSignals).map((item) => (
                 <li key={item.key}>
-                  <button type="button" className="sambutan-check-item" onClick={() => { setGuruView("langkah"); setGuruStep(item.step); }}>
+                  <button type="button" className="sambutan-check-item" onClick={() => { setGuruView("langkah"); setGuruStep(item.step); syncMobileFromStep(item.step); }}>
                     <span className={`sambutan-check-mark${item.done ? " is-done" : ""}`} aria-hidden="true">{item.done ? "✓" : "○"}</span>
                     <span>{item.label}</span>
                   </button>
@@ -4513,7 +4830,7 @@ export default function GuruPage() {
             <p className="module-section-summary">{visibleWorksheets.length === worksheets.length ? `${worksheets.length} LKPD · pilih satu untuk menambah soal` : `Menampilkan ${visibleWorksheets.length} dari ${worksheets.length} LKPD`}</p>
           </div>
         </div>
-        <details className="guru-collapsible" open={worksheets.length === 0}>
+        <details className="guru-collapsible" open={createWorksheetOpen || worksheets.length === 0} onToggle={(event) => setCreateWorksheetOpen(event.currentTarget.open)}>
           <summary>+ Buat LKPD</summary>
           <form onSubmit={createWorksheet} style={styles.form}>
             <input required value={worksheetTitle} onChange={(event) => setWorksheetTitle(event.target.value)} placeholder="Judul LKPD" style={styles.input} />
@@ -5314,8 +5631,8 @@ export default function GuruPage() {
 
           {langkahTampil ? (
           <footer className="wizard-footer">
-            <button type="button" className="button button-secondary" onClick={() => setGuruStep((current) => Math.max(0, current - 1))} disabled={guruStep === 0}>← Sebelumnya</button>
-            <button type="button" className="button" onClick={() => setGuruStep((current) => Math.min(guruSteps.length - 1, current + 1))} disabled={guruStep === guruSteps.length - 1}>Langkah berikutnya →</button>
+            <button type="button" className="button button-secondary" onClick={() => { const next = Math.max(0, guruStep - 1); setGuruStep(next); syncMobileFromStep(next); }} disabled={guruStep === 0}>← Sebelumnya</button>
+            <button type="button" className="button" onClick={() => { const next = Math.min(guruSteps.length - 1, guruStep + 1); setGuruStep(next); syncMobileFromStep(next); }} disabled={guruStep === guruSteps.length - 1}>Langkah berikutnya →</button>
           </footer>
           ) : null}
         </section>
@@ -5699,18 +6016,52 @@ export default function GuruPage() {
         ) : null}
       </Modal>
 
-      {/* Menu mobile guru (calon v1.0.73): FAB + bottom sheet untuk
-          tiga area sekunder cangkang. Hanya tampil pada viewport
-          ≤760px (globals.css); di desktop tidak terlihat dan bilah
-          samping tetap rumah ketiga area itu. */}
+      {/* Shell mobile guru seperti mockup: bottom navigation lima tab
+          + FAB buat baru + sheet detail Beranda. Hanya tampil pada
+          viewport ≤760px (globals.css); di desktop wizard/sidebar
+          lama tetap rumah navigasinya. */}
       <MobileScrollMemory storageKey={`guru:${guruStep}`} />
-      <GuruMobileMenu
-        activeView={guruView}
-        unreviewedTotal={jurnalUnreviewedTotal}
-        onOpenLibrary={openLibraryView}
-        onOpenCurriculum={openCurriculumView}
-        onOpenJournal={openJournalView}
+      <GuruMobileNav
+        activeTab={guruMobileTab}
+        hasilBadge={guruHasilBadge}
+        onTab={goGuruMobileTab}
+        onCreate={createGuruMobile}
       />
+      <MobileBottomSheet
+        open={berandaDetail !== null}
+        title={berandaDetail?.kind === "materi" ? berandaDetail.module.title : berandaDetail?.worksheet.title ?? "Detail"}
+        onClose={() => setBerandaDetail(null)}
+      >
+        {berandaDetail?.kind === "materi" ? (
+          <div className="mockup-sheet-content">
+            <span className="mockup-sheet-status">{berandaDetail.module.status}</span>
+            <p className="mobile-sheet-description">{berandaDetail.module.description || "Materi ini belum punya deskripsi."}</p>
+            <div className="mockup-sheet-info-grid">
+              <div className="mockup-sheet-info"><span>MAPEL</span><strong>{berandaDetail.module.subject}</strong></div>
+              <div className="mockup-sheet-info"><span>KELOMPOK</span><strong>{berandaDetail.module.topic_group || "—"}</strong></div>
+              <div className="mockup-sheet-info"><span>DILIHAT MURID</span><strong>{berandaDetail.module.viewer_count} murid</strong></div>
+              <div className="mockup-sheet-info"><span>DIBUKA</span><strong>{berandaDetail.module.view_count} kali</strong></div>
+            </div>
+            <p className="mockup-sheet-flow">Alur belajar: baca materi → LKPD → kuis RUAS → exit ticket 3-2-1.</p>
+            <button type="button" className="button mockup-sheet-primary" onClick={() => { setSelectedId(berandaDetail.module.id); setBerandaDetail(null); goGuruMateriSegment("materi"); }}>Buka editor materi</button>
+            <button type="button" className="button button-secondary mockup-sheet-secondary" onClick={() => tugaskanDariBeranda(berandaDetail.module.id, null)}>Tugaskan ke kelas</button>
+            <button type="button" className="button button-secondary mockup-sheet-secondary" onClick={() => setBerandaDetail(null)}>Nanti saja</button>
+          </div>
+        ) : berandaDetail?.kind === "lkpd" ? (
+          <div className="mockup-sheet-content">
+            <span className="mockup-sheet-status">{berandaDetail.worksheet.status}</span>
+            <p className="mobile-sheet-description">{berandaDetail.worksheet.instructions || "LKPD ini belum punya petunjuk pengerjaan."}</p>
+            <div className="mockup-sheet-info-grid">
+              <div className="mockup-sheet-info"><span>DIMULAI</span><strong>{berandaDetail.worksheet.started_count} murid</strong></div>
+              <div className="mockup-sheet-info"><span>TERKUMPUL</span><strong>{berandaDetail.worksheet.submitted_count} lembar</strong></div>
+            </div>
+            <p className="mockup-sheet-flow">Alur belajar: baca materi → LKPD → kuis RUAS → exit ticket 3-2-1.</p>
+            <button type="button" className="button mockup-sheet-primary" onClick={() => { setSelectedWorksheetId(berandaDetail.worksheet.id); setBerandaDetail(null); goGuruMateriSegment("lkpd"); }}>Buka editor LKPD</button>
+            <button type="button" className="button button-secondary mockup-sheet-secondary" onClick={() => tugaskanDariBeranda(berandaDetail.worksheet.module_id, berandaDetail.worksheet.id)}>Tugaskan ke kelas</button>
+            <button type="button" className="button button-secondary mockup-sheet-secondary" onClick={() => setBerandaDetail(null)}>Nanti saja</button>
+          </div>
+        ) : null}
+      </MobileBottomSheet>
     </main>
   );
 }

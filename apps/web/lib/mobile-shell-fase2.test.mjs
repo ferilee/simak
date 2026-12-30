@@ -9,7 +9,8 @@ const read = (path) => readFileSync(join(here, path), "utf8");
 const css = read("../app/globals.css");
 const murid = read("../app/murid/page.tsx");
 const shell = read("../components/MobileShell.tsx");
-const guruMenu = read("../components/GuruMobileMenu.tsx");
+const guruNav = read("../components/GuruMobileNav.tsx");
+const guruPage = read("../app/guru/page.tsx");
 
 let passed = 0;
 let failed = 0;
@@ -32,7 +33,9 @@ check("detail tugas memakai sheet mockup", murid.includes("<AssignmentSheetConte
 check("ketuk kartu hanya mencegat mobile", (murid.match(/window\.matchMedia\("\(max-width: 760px\)"\)/g) ?? []).length >= 4);
 check("materi terkini scroll snap", murid.includes("content-list mobile-snap-row") && css.includes("scroll-snap-type: x mandatory"));
 check("chip guru dan tab hasil scroll snap", css.includes(".mobile-shell .topic-chip-row") && css.includes(".mobile-shell .hasil-tabs") && css.includes("scroll-snap-type: x proximity"));
-check("menu guru punya pegangan geser", guruMenu.includes("mobile-bottom-sheet-handle") && guruMenu.includes("dragY > 90"));
+check("sheet buat baru guru memakai sheet bersama", guruNav.includes("<MobileBottomSheet") && guruNav.includes("Buat baru") && ["Materi baru", "LKPD baru", "Penugasan baru", "Kelas baru"].every((label) => guruNav.includes(label)));
+check("sheet detail beranda guru", guruPage.includes("berandaDetail") && guruPage.includes("Buka editor materi") && guruPage.includes("Buka editor LKPD") && guruPage.includes("Tugaskan ke kelas") && guruPage.includes("Nanti saja"));
+check("rel beranda guru scroll snap", guruPage.includes("mobile-snap-row guru-rail") && css.includes(".guru-rail > .guru-rail-card"));
 check("sheet menghormati safe-area", css.includes("env(safe-area-inset-bottom)") && css.includes(".mobile-bottom-sheet"));
 check("reduced motion mematikan sheet", /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\.mobile-bottom-sheet \{\s*animation: none;/.test(css));
 check("pull-to-refresh tidak ditambahkan", !css.includes("pull-to-refresh") && !shell.includes("pullToRefresh"));

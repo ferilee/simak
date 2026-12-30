@@ -43,7 +43,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#175cd3",
+  themeColor: "#07113d",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -51,8 +51,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="id">
-      <body><PwaRegistrar /><ConfirmProvider>{children}</ConfirmProvider></body>
+    <html lang="id" suppressHydrationWarning>
+      <body>
+        <script dangerouslySetInnerHTML={{ __html: "try{var t=localStorage.getItem('simak-theme')||localStorage.getItem('simak-murid-theme');var v=t==='light'?'light':'dark';document.documentElement.dataset.simakTheme=v;document.documentElement.dataset.simakMuridTheme=v}catch(e){document.documentElement.dataset.simakTheme='dark';document.documentElement.dataset.simakMuridTheme='dark'}" }} />
+        <PwaRegistrar /><ConfirmProvider>{children}</ConfirmProvider>
+      </body>
     </html>
   );
 }

@@ -47,6 +47,21 @@ export function NotificationSettings({ variant = "modal" }: { variant?: "modal" 
     setSubscribed(Boolean(subscription) && Notification.permission === "granted");
   }
 
+  // Pintu lain (menu Profil guru mobile) membuka modal yang sama
+  // lewat peristiwa jendela ini; hanya varian modal yang mendengar.
+  useEffect(() => {
+    if (variant !== "modal") return;
+    const onOpenRequest = () => {
+      setOpen(true);
+      void refresh(false);
+      void loadInbox();
+    };
+    window.addEventListener("simak-open-notifications", onOpenRequest);
+    return () => window.removeEventListener("simak-open-notifications", onOpenRequest);
+    // refresh/loadInbox stabil secara perilaku; cukup pasang sekali.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [variant]);
+
   useEffect(() => {
     let cancelled = false;
     void (async () => {

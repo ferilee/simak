@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { MuridBottomNav } from "../../../components/MuridBottomNav";
 import { MuridHeader } from "../../../components/MuridHeader";
-import { MuridThemeToggle } from "../../../components/MuridTheme";
 import { apiRequest } from "../../../lib/api";
 import { avatarImagePath } from "../../../lib/avatar";
 import { disablePushNotificationsForLogout } from "../../../lib/notifications";
@@ -88,7 +87,7 @@ export default function ProfilMuridPage() {
         <section className="mockup-settings" aria-label="Pengaturan">
           <h2>Pengaturan</h2>
           <nav className="mockup-profile-menu mockup-settings-card" aria-label="Menu pengaturan">
-            <MuridThemeToggle />
+            <Link href="/murid?gabung=kelas"><span>＋</span><strong>Gabung kelas</strong><small>Masukkan kode gabung dari guru</small><b>›</b></Link>
             <Link href="/murid/nilai"><span>★</span><strong>Nilai saya</strong><small>Lihat nilai LKPD yang sudah terbit</small><b>›</b></Link>
             <Link href="/murid/jurnal"><span>✎</span><strong>Jurnal belajar</strong><small>Tulis dan baca refleksi belajarmu</small><b>›</b></Link>
             <Link href="/murid/notifikasi"><span>🔔</span><strong>Notifikasi</strong><small>Aktivasi perangkat dan pemberitahuan</small><b>›</b></Link>

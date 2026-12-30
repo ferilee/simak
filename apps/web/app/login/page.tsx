@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Toast } from "../../components/Toast";
 import { GelombangSinus } from "../../components/GelombangSinus";
+import { MuridThemeHeaderButton } from "../../components/MuridTheme";
 
 const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api/v1";
 
@@ -58,7 +59,7 @@ export default function LoginPage() {
           <span className="brand-mark" aria-hidden="true">S</span>
           SIMAK
         </Link>
-        <span className="login-header-note">RUANG BELAJAR</span>
+        <span className="login-header-actions"><span className="login-header-note">RUANG BELAJAR</span><MuridThemeHeaderButton /></span>
       </header>
 
       <div className="auth-layout login-layout container">

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { apiRequest } from "../lib/api";
 import { GelombangSinus } from "../components/GelombangSinus";
+import { MuridThemeHeaderButton } from "../components/MuridTheme";
 
 type MeResponse = {
   ok: true;
@@ -104,7 +105,7 @@ export default function HomePage() {
             <span className="brand-mark" aria-hidden="true">S</span>
             SIMAK
           </span>
-          <span className="landing-tagline">RUAS menilai · SIMAK mengajar</span>
+          <span className="landing-header-actions"><span className="landing-tagline">RUAS menilai · SIMAK mengajar</span><MuridThemeHeaderButton /></span>
         </header>
 
         <section className="landing-hero">

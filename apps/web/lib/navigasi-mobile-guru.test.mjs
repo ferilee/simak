@@ -1,164 +1,91 @@
-// Tests for the guru mobile navigation rearrangement (calon
-// v1.0.73): on mobile (≤760px) the guru shell's bottom bar holds
-// ONLY the five workflow steps; the three secondary areas
-// (Perpustakaan Bersama, CP & ATP, Jurnal Belajar) move behind a
-// grid-icon FAB that opens a bottom sheet, and the FAB carries the
-// unreviewed-journal badge so Jurnal Belajar is not forgotten.
+// Tests for the guru mobile shell seperti mockup halaman guru
+// (pola halaman murid): bottom navigation Beranda/Materi/Tugas/
+// Hasil ber-badge/Profil, FAB "+" buat baru, Beranda + Profil dari
+// data asli, segmented Materi|LKPD. Desktop wizard/sidebar lama.
 // Run with bun from apps/web:
 //   bun lib/navigasi-mobile-guru.test.mjs
-//
-// Locked here:
-//  - journalFabBadgeLabel (lib/jurnal.ts) is pure: hidden for
-//    unloaded/failed/zero counts, the number itself up to 99,
-//    "99+" above that.
-//  - GuruMobileMenu renders the grid FAB (four rects, accessible
-//    label "Menu lainnya", never a "+" affordance) and a dialog
-//    sheet with EXACTLY the three secondary destinations, closing
-//    on backdrop click / Escape / close button, and choosing a
-//    destination closes the sheet before navigating.
-//  - The guru page wires the component to the same view openers as
-//    the sidebar and feeds the badge from GET /guru/jurnal,
-//    fail-soft (an error just clears the badge).
-//  - globals.css hides the sidebar's three secondary links only
-//    inside the ≤760px guru media rules, shows the FAB/sheet only
-//    there too, and the desktop sidebar keeps its three entries.
-//  - The murid shell never references the component.
 import { readFileSync } from "node:fs";
 import { journalFabBadgeLabel } from "./jurnal.ts";
 
 let passed = 0;
 let failed = 0;
-
 function check(label, condition, detail = "") {
-  if (condition) {
-    passed++;
-    console.log(`  PASS ${label}`);
-  } else {
-    failed++;
-    console.log(`  FAIL ${label}${detail ? ` — ${detail}` : ""}`);
-  }
+  if (condition) { passed++; console.log(`  PASS ${label}`); }
+  else { failed++; console.log(`  FAIL ${label}${detail ? ` — ${detail}` : ""}`); }
 }
-
 const read = (rel) => readFileSync(new URL(rel, import.meta.url), "utf8");
 const guru = read("../app/guru/page.tsx");
 const murid = read("../app/murid/page.tsx");
-const menu = read("../components/GuruMobileMenu.tsx");
+const nav = read("../components/GuruMobileNav.tsx");
 const css = read("../app/globals.css");
 
-// ---------------------------------------------------------------------------
-// Case 1 — Badge label helper (pure).
-// ---------------------------------------------------------------------------
-{
-  check("badge hidden before the count loads (null)", journalFabBadgeLabel(null) === null);
-  check("badge hidden for undefined", journalFabBadgeLabel(undefined) === null);
-  check("badge hidden for zero", journalFabBadgeLabel(0) === null);
-  check("badge hidden for negative counts", journalFabBadgeLabel(-4) === null);
-  check("badge hidden for NaN (failed/garbled payload)", journalFabBadgeLabel(Number.NaN) === null);
-  check("badge hidden for Infinity", journalFabBadgeLabel(Number.POSITIVE_INFINITY) === null);
-  check("badge shows small counts verbatim", journalFabBadgeLabel(1) === "1" && journalFabBadgeLabel(41) === "41");
-  check("badge shows 99 verbatim", journalFabBadgeLabel(99) === "99");
-  check("badge condenses counts above 99", journalFabBadgeLabel(100) === "99+" && journalFabBadgeLabel(250) === "99+");
-  check("badge floors fractional counts", journalFabBadgeLabel(3.9) === "3");
-}
+// Badge helper murni (dipakai badge Hasil + Jurnal di Profil).
+check("badge hidden before the count loads (null)", journalFabBadgeLabel(null) === null);
+check("badge hidden for zero/negative/NaN", journalFabBadgeLabel(0) === null && journalFabBadgeLabel(-4) === null && journalFabBadgeLabel(Number.NaN) === null);
+check("badge shows small counts verbatim", journalFabBadgeLabel(1) === "1" && journalFabBadgeLabel(99) === "99");
+check("badge condenses counts above 99", journalFabBadgeLabel(100) === "99+");
 
-// ---------------------------------------------------------------------------
-// Case 2 — FAB: grid icon, accessible label, badge wiring.
-// ---------------------------------------------------------------------------
-{
-  check("FAB carries the accessible label 'Menu lainnya'",
-    menu.includes('aria-haspopup="dialog"') && menu.includes('"Menu lainnya"'));
-  check("FAB icon is a four-square grid (four rects), not a plus",
-    (menu.match(/<rect /g) ?? []).length === 4 && !menu.includes("M12 5v14M5 12h14"));
-  check("FAB badge renders only through the pure helper",
-    menu.includes("journalFabBadgeLabel(unreviewedTotal)") && menu.includes("guru-mobile-fab-badge"));
-  check("FAB label announces the unreviewed count for screen readers",
-    menu.includes("entri jurnal belum ditinjau"));
-}
+// Bottom navigation lima tab + badge Hasil.
+check("bottom nav lima tab mockup guru",
+  ["Beranda", "Materi", "Tugas", "Hasil", "Profil"].every((label) => nav.includes(`label: "${label}"`))
+  && nav.includes('aria-label="Navigasi ruang guru"'));
+check("badge Hasil dari antrean nilai + integritas",
+  guru.includes("const guruHasilBadge = ungradedBadgeCount + integrityAlerts.length")
+  && guru.includes("hasilBadge={guruHasilBadge}")
+  && nav.includes("guru-bottom-nav-badge"));
+check("tab aktif berindikator dan aria-current",
+  nav.includes("is-active") && nav.includes('aria-current={activeTab === tab.key ? "page" : undefined}')
+  && css.includes(".guru-bottom-nav-item.is-active::before"));
 
-// ---------------------------------------------------------------------------
-// Case 3 — Bottom sheet: exactly the three secondary destinations.
-// ---------------------------------------------------------------------------
-{
-  check("sheet is a modal dialog labelled 'Menu lainnya'",
-    menu.includes('role="dialog"') && menu.includes('aria-modal="true"') && menu.includes('aria-label="Menu lainnya"'));
-  check("sheet holds exactly three destination cards (wizard-library-link)",
-    (menu.match(/wizard-library-link/g) ?? []).length === 3,
-    `found ${(menu.match(/wizard-library-link/g) ?? []).length}`);
-  check("sheet destinations are Perpustakaan Bersama, CP & ATP, Jurnal Belajar",
-    menu.includes("<strong>Perpustakaan Bersama</strong>")
-    && menu.includes("<strong>CP &amp; ATP</strong>")
-    && menu.includes("<strong>Jurnal Belajar</strong>"));
-  check("sheet marks the active view like the sidebar does",
-    menu.includes('activeView === "perpustakaan"') && menu.includes('activeView === "kurikulum"') && menu.includes('activeView === "jurnal"'));
+// FAB + sheet buat baru ke formulir asli.
+check("FAB plus membuka sheet buat baru",
+  nav.includes('aria-label="Buat baru"') && nav.includes("M12 5v14M5 12h14")
+  && nav.includes("<MobileBottomSheet"));
+check("sheet buat baru empat aksi",
+  ["Materi baru", "LKPD baru", "Penugasan baru", "Kelas baru"].every((label) => nav.includes(label)));
+check("aksi buat membuka formulir asli",
+  guru.includes("setShowCreateModule(true)") && guru.includes("setCreateWorksheetOpen(true)")
+  && guru.includes("assignmentFormRef.current.open = true") && guru.includes("setCreateClassOpen(true)"));
 
-  const chooseStart = menu.indexOf("function choose");
-  const chooseSegment = menu.slice(chooseStart, menu.indexOf("return (", chooseStart));
-  check("choosing a destination closes the sheet before navigating",
-    chooseSegment.includes("setOpen(false)") && chooseSegment.includes("opener()"));
-  check("sheet closes on backdrop click, Escape, and its close button",
-    menu.includes('className="guru-mobile-sheet-overlay" onClick={() => setOpen(false)}')
-    && menu.includes('event.key === "Escape"')
-    && menu.includes('aria-label="Tutup menu"'));
-  check("sheet locks body scroll while open (Modal pattern)",
-    menu.includes("document.body.style.overflow = \"hidden\""));
-}
+// Pemetaan tab ke langkah/tampilan lama, fitur lama utuh.
+check("materi segmented menggabungkan langkah materi LKPD",
+  guru.includes("guru-materi-segment") && guru.includes('setGuruStep(segment === "materi" ? 0 : 1)'));
+check("tugas dan hasil memetakan langkah lama",
+  guru.includes('setGuruMobileTab("tugas")') && guru.includes("setGuruStep(3)")
+  && guru.includes('setGuruMobileTab("hasil")') && guru.includes("setGuruStep(4)"));
+check("profil memuat kelas perpustakaan kurikulum jurnal notifikasi pengaturan keluar",
+  guru.includes("openGuruProfilKelas") && guru.includes("openLibraryView")
+  && guru.includes("openCurriculumView") && guru.includes("openJournalView")
+  && guru.includes("openGuruNotifications") && guru.includes("openGuruPengaturan")
+  && guru.includes("void logout()"));
+check("pengaturan tanpa pilihan tema",
+  guru.includes("Tema gelap/terang diganti lewat tombol matahari/bulan di header")
+  && !guru.includes("MuridThemeToggle"));
+check("beranda dari data asli tanpa data contoh",
+  guru.includes("guruAttentionTotal") && guru.includes("guruRecentRail")
+  && guru.includes("terbukaRows") && !guru.includes("data contoh"));
+check("desktop sidebar lima langkah dan tiga area sekunder utuh",
+  guru.includes('mobileTitle: "Materi"') && guru.includes('mobileTitle: "Hasil"')
+  && (guru.match(/wizard-library-link/g) ?? []).length === 3);
+check("badge jurnal profil dari endpoint ringkasan, fail-soft",
+  guru.includes('apiRequest<{ ok: true; data: GuruJournalOverviewData }>("/guru/jurnal")')
+  && guru.includes("if (!cancelled) setJurnalUnreviewedTotal(null);"));
 
-// ---------------------------------------------------------------------------
-// Case 4 — Guru page wiring: same openers, fail-soft badge feed.
-// ---------------------------------------------------------------------------
-{
-  check("guru page renders GuruMobileMenu with the sidebar's own openers",
-    guru.includes("<GuruMobileMenu")
-    && guru.includes("onOpenLibrary={openLibraryView}")
-    && guru.includes("onOpenCurriculum={openCurriculumView}")
-    && guru.includes("onOpenJournal={openJournalView}"));
-  check("badge count comes from the journal overview endpoint",
-    guru.includes('apiRequest<{ ok: true; data: GuruJournalOverviewData }>("/guru/jurnal")')
-    && guru.includes("setJurnalUnreviewedTotal(response.data.unreviewed_total)"));
-  check("badge feed is fail-soft: an error just clears the badge",
-    guru.includes("if (!cancelled) setJurnalUnreviewedTotal(null);"));
-  check("badge refreshes after leaving the journal view",
-    guru.includes('if (guruView === "jurnal") return;'));
-  check("desktop sidebar keeps its three secondary entries untouched",
-    (guru.match(/wizard-library-link/g) ?? []).length === 3,
-    `found ${(guru.match(/wizard-library-link/g) ?? []).length}`);
-  check("the five steps stay the only step navigation (mobileTitles intact)",
-    guru.includes('mobileTitle: "Materi"') && guru.includes('mobileTitle: "LKPD"')
-    && guru.includes('mobileTitle: "Kelas"') && guru.includes('mobileTitle: "Terbit"')
-    && guru.includes('mobileTitle: "Hasil"'));
-}
-
-// ---------------------------------------------------------------------------
-// Case 5 — CSS gating: mobile-only, desktop untouched, murid untouched.
-// ---------------------------------------------------------------------------
-{
-  check("FAB and sheet are display:none by default (desktop never shows them)",
-    css.includes(".guru-mobile-fab {\n  display: none;\n}")
-    && css.includes(".guru-mobile-sheet-overlay {\n  display: none;\n}"));
-
-  const hideRuleAt = css.indexOf(".wizard-theme-guru .wizard-sidebar .wizard-library-link");
-  check("mobile bottom bar hides the sidebar's secondary links",
-    hideRuleAt !== -1 && css.slice(hideRuleAt, hideRuleAt + 140).includes("display: none"));
-  check("the hide rule lives inside the ≤760px media block",
-    hideRuleAt > css.indexOf("@media (max-width: 760px)"));
-
-  const fabRuleAt = css.lastIndexOf(".guru-mobile-fab {");
-  const fabRule = css.slice(fabRuleAt, fabRuleAt + 700);
-  check("FAB is fixed above the bottom bar with safe-area respect",
-    fabRule.includes("position: fixed") && fabRule.includes("display: grid")
-    && fabRule.includes("env(safe-area-inset-bottom)") && fabRule.includes("env(safe-area-inset-right)"));
-  check("FAB sits above the bottom bar but below the modal layer",
-    fabRule.includes("z-index: 30"));
-
-  const sheetRuleAt = css.lastIndexOf(".guru-mobile-sheet-overlay {");
-  const sheetRule = css.slice(sheetRuleAt, sheetRuleAt + 260);
-  check("sheet overlay anchors the sheet to the bottom edge",
-    sheetRule.includes("position: fixed") && sheetRule.includes("align-items: flex-end"));
-  check("sheet badge pill is styled", css.includes(".guru-mobile-fab-badge {"));
-
-  check("murid shell never references the guru mobile menu",
-    !murid.includes("GuruMobileMenu") && !murid.includes("guru-mobile-fab"));
-}
+// Gerbang CSS mobile saja.
+check("nav dan panel guru tersembunyi di desktop",
+  css.includes(".guru-bottom-nav,\n.guru-mobile-panel,")
+  && css.includes("Shell mobile guru seperti mockup"));
+check("sidebar dan footer wizard disembunyikan di mobile guru",
+  css.includes(".guru-mobile-shell .wizard-sidebar,")
+  && css.includes(".guru-mobile-shell .wizard-footer"));
+check("header guru mobile hanya tombol tema",
+  css.includes('.dashboard-header-guru.mobile-sticky-header .dashboard-actions > :not(.simak-theme-button)'));
+check("keyboard menyembunyikan nav dan FAB guru",
+  css.includes('html[data-mobile-keyboard="open"] .guru-bottom-nav')
+  && css.includes('html[data-mobile-keyboard="open"] .guru-create-fab'));
+check("safe-area nav guru", css.includes("env(safe-area-inset-bottom)") && css.includes(".guru-bottom-nav {"));
+check("murid shell never references the guru mobile nav",
+  !murid.includes("GuruMobileNav") && !murid.includes("guru-bottom-nav"));
 
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);

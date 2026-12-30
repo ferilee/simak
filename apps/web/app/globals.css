@@ -9330,3 +9330,29 @@ html:not([data-simak-theme="light"]) .login-helper span { color: var(--simak-nig
   html:not([data-simak-theme="light"]) .murid-join-mobile > div span { color: #c7cdf5; }
   html:not([data-simak-theme="light"]) .murid-join-mobile-form input { border-color: rgba(126,151,255,.34); background: rgba(5,11,46,.72); color: #fff; }
 }
+
+/* Inline lama `background: white` tidak terserialisasi sebagai rgb(),
+   jadi kartu pengumpulan dan tombol sekunder guru harus ditangkap
+   juga dalam bentuk kata kuncinya agar teks terang tidak di atas putih. */
+html:not([data-simak-theme="light"]) :is(
+  [style*="background: white"],[style*="background:white"],
+  [style*="background-color: white"],[style*="background-color:white"],
+  [style*="background: rgb(245, 248, 255)"],[style*="background: rgb(238, 244, 255)"],
+  [style*="background: rgb(254, 243, 242)"]
+) {
+  border-color: var(--simak-night-border) !important;
+  background: rgba(16,27,77,.92) !important;
+  color: #ffffff !important;
+}
+html:not([data-simak-theme="light"]) .teacher-attempt-list > button {
+  border-color: var(--simak-night-border) !important;
+  background: rgba(16,27,77,.92) !important;
+  color: #ffffff !important;
+}
+html:not([data-simak-theme="light"]) .teacher-attempt-list > button :is(strong,span,small) {
+  background: transparent !important;
+  color: #ffffff !important;
+}
+html:not([data-simak-theme="light"]) .teacher-attempt-list > button > span {
+  color: #c7cdf5 !important;
+}

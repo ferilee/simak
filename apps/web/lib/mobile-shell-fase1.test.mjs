@@ -90,6 +90,7 @@ check("header sticky tidak menumpuk isi", css.includes("Header sticky mobile tet
 check("murid tanpa kelas tetap bisa gabung kelas", murid.includes("+ Gabung kelas") && murid.includes("Masukkan kode kelas") && !murid.includes("data.classes.length > 0 && !joinOpen"));
 check("atribut tema awal tidak memicu hydration mismatch", readFileSync("app/layout.tsx", "utf8").includes('suppressHydrationWarning'));
 check("gabung kelas terlihat di beranda dan profil murid", murid.includes("murid-join-mobile") && readFileSync("app/murid/profil/page.tsx", "utf8").includes("Gabung kelas"));
+check("inline putih guru tidak menelan teks gelap", css.includes('[style*="background: white"]') && css.includes(".teacher-attempt-list > button"));
 check("aksi header murid disembunyikan di HP", css.includes(".dashboard-header-murid.mobile-sticky-header .dashboard-actions") && css.includes("display: none;"));
 
 console.log(`\n${passed} passed, ${failed} failed`);
